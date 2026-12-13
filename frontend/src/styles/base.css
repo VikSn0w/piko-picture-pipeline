@@ -1,0 +1,141 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--line-2) transparent; scrollbar-width: thin; }
+body {
+  margin: 0; min-width: 320px; background: var(--bg); color: var(--text);
+  font: 400 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+}
+h1, h2, h3, h4, p, ul, ol, dl, figure { margin: 0; }
+ul, ol { padding: 0; }
+a { color: inherit; text-decoration: none; }
+small { color: var(--text-3); font-size: 12px; }
+b, strong { font-weight: 600; }
+::selection { background: oklch(0.76 0.14 292 / 0.35); color: var(--text); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+output, .num, input[type=number] { font-variant-numeric: tabular-nums; }
+* { scrollbar-color: var(--line-2) transparent; scrollbar-width: thin; }
+
+/* Buttons */
+button, a.secondary, a.primary {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; flex-shrink: 0;
+  height: 36px; padding: 0 14px; border: 1px solid transparent; border-radius: var(--r-2);
+  background: var(--surface-2); color: var(--text); font: inherit; font-size: 13px; font-weight: 500; line-height: 1;
+  white-space: nowrap; cursor: pointer;
+  transition: background-color .15s var(--ease), color .15s var(--ease), border-color .15s var(--ease), transform .1s var(--ease);
+}
+button:hover:not(:disabled), a.secondary:hover { background: var(--surface-3); }
+button:active:not(:disabled) { transform: translateY(1px); }
+button:disabled { opacity: .4; cursor: not-allowed; }
+button.primary, a.primary { height: 40px; padding: 0 20px; background: var(--accent-fill); color: var(--on-accent); font-weight: 600; }
+button.primary:hover:not(:disabled) { background: var(--accent-fill-hover); }
+button.selected, .selected { background: var(--accent-soft); color: var(--accent); }
+button.selected:hover:not(:disabled) { background: oklch(0.76 0.14 292 / 0.24); }
+button.delete-image, button.danger { color: var(--danger); }
+button.delete-image:hover:not(:disabled), button.danger:hover:not(:disabled) { background: var(--danger-soft); }
+button.ghost { background: transparent; }
+button.ghost:hover:not(:disabled) { background: var(--surface-2); }
+button.icon { width: 36px; padding: 0; }
+
+/* Fields */
+label { display: block; margin: 0 0 6px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=hidden]), textarea, select {
+  width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-2);
+  background: var(--field); color: var(--text); font: inherit; font-size: 13px; outline: none;
+  transition: border-color .15s var(--ease), box-shadow .15s var(--ease);
+}
+textarea { height: auto; min-height: 88px; padding: 10px 12px; resize: vertical; line-height: 1.55; }
+input:not([type=checkbox], [type=radio], [type=range], [type=file]):hover, textarea:hover, select:hover { border-color: var(--line-2); }
+input:not([type=checkbox], [type=radio], [type=range], [type=file]):focus, textarea:focus, select:focus {
+  border-color: oklch(0.76 0.14 292 / 0.7); box-shadow: 0 0 0 3px var(--accent-soft);
+}
+input:disabled, textarea:disabled, select:disabled { opacity: .45; cursor: not-allowed; }
+::placeholder { color: var(--text-3); opacity: 1; }
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+input[type=number] { -moz-appearance: textfield; appearance: textfield; }
+input[type=search]::-webkit-search-cancel-button { display: none; }
+
+/* Select: the closed control is always drawn by us; where the browser supports it (Chromium 135+) the open list
+   is ours too, elsewhere it falls back to the system list. */
+select {
+  appearance: none; padding-right: 34px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239b99ab' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 11px center;
+}
+@supports (appearance: base-select) {
+  select, ::picker(select) { appearance: base-select; }
+  select { background-image: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  select::picker-icon { content: ""; width: 14px; height: 14px; flex-shrink: 0; opacity: .7;
+    background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    transition: rotate .2s var(--ease); }
+  select:open::picker-icon { rotate: 180deg; }
+  ::picker(select) {
+    margin-block: 6px; padding: 4px; border: 1px solid var(--line-2); border-radius: var(--r-3);
+    background: var(--surface-2); box-shadow: var(--shadow-pop); max-height: min(420px, 60vh);
+  }
+  select option {
+    display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 6px 10px; border-radius: var(--r-1);
+    color: var(--text); font-size: 13px; cursor: pointer;
+  }
+  select option:hover, select option:focus { background: var(--surface-3); }
+  select option:checked { color: var(--accent); }
+  select option::checkmark { order: 2; margin-left: auto; color: var(--accent); }
+  select option:disabled { color: var(--text-3); }
+}
+
+/* Checkbox and switch */
+input[type=checkbox] {
+  appearance: none; display: inline-grid; place-content: center; flex-shrink: 0; width: 18px; height: 18px; margin: 0;
+  border: 1.5px solid var(--line-2); border-radius: 5px; background: var(--field); cursor: pointer;
+  transition: background-color .15s var(--ease), border-color .15s var(--ease);
+}
+input[type=checkbox]:checked { background: var(--accent-fill); border-color: var(--accent-fill); }
+input[type=checkbox]:checked::after {
+  content: ""; width: 9px; height: 5px; border: 2px solid var(--on-accent); border-top: 0; border-right: 0; transform: translate(0, -1px) rotate(-45deg);
+}
+input[type=checkbox].switch { width: 34px; height: 20px; border-radius: 999px; border: 0; background: var(--surface-3); }
+input[type=checkbox].switch::after {
+  content: ""; width: 14px; height: 14px; border: 0; border-radius: 50%; background: var(--on-accent); transform: translateX(-7px);
+  transition: transform .18s var(--ease);
+}
+input[type=checkbox].switch:checked { background: var(--accent-fill); }
+input[type=checkbox].switch:checked::after { transform: translateX(7px); }
+input[type=checkbox]:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Range: the filled part comes from --fill (set by <Range>), plain ranges just show the track. */
+input[type=range] {
+  appearance: none; -webkit-appearance: none; width: 100%; height: 20px; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer; outline-offset: 4px;
+}
+input[type=range]::-webkit-slider-runnable-track {
+  height: 4px; border-radius: 999px;
+  background: linear-gradient(to right, var(--accent) 0 var(--fill, 0%), var(--surface-3) var(--fill, 0%) 100%);
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border: 0; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 4px oklch(0 0 0 / 0.5); transition: transform .12s var(--ease);
+}
+input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.12); }
+input[type=range]::-moz-range-track { height: 4px; border-radius: 999px; background: var(--surface-3); }
+input[type=range]::-moz-range-progress { height: 4px; border-radius: 999px; background: var(--accent); }
+input[type=range]::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px oklch(0 0 0 / 0.5); }
+input[type=range]:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Progress */
+progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 4px; border: 0; border-radius: 999px; overflow: hidden; background: var(--surface-3); color: var(--accent); }
+progress::-webkit-progress-bar { background: var(--surface-3); border-radius: 999px; }
+progress::-webkit-progress-value { background: var(--accent); border-radius: 999px; transition: width .25s var(--ease); }
+progress::-moz-progress-bar { background: var(--accent); border-radius: 999px; }
+progress:indeterminate { background: linear-gradient(90deg, var(--surface-3) 0 35%, var(--accent) 50%, var(--surface-3) 65% 100%) 0 0 / 300% 100%; animation: indeterminate 1.6s linear infinite; }
+@keyframes indeterminate { to { background-position: -300% 0; } }
+@media (prefers-reduced-motion: reduce) { progress:indeterminate { animation: none; background: var(--accent); opacity: .5; } * { transition-property: color, background-color, border-color, opacity, box-shadow !important; scroll-behavior: auto !important; } }
+
+meter { appearance: none; width: 100%; height: 6px; }
+
+/* Shared text roles */
+.error, .failed { color: var(--danger); overflow-wrap: anywhere; font-size: 13px; }
+.field-hint, .revise-note, .revise-hint { color: var(--text-3); font-size: 12px; line-height: 1.45; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* Small controls keep their look but get at least a 28 px hit area */
+.switch-row, .detail-toggle, .autofix-switch, .negative-field summary { min-height: 28px; }
+button.icon.ghost { min-width: 28px; min-height: 28px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }

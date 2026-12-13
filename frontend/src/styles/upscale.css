@@ -1,0 +1,44 @@
+/* Upscale page: a form on the left, the latest results on the right */
+.upscale { display: grid; grid-template-columns: minmax(320px, 520px) minmax(0, 1fr); gap: 48px; max-width: 1200px; align-items: start; }
+.upscale h2 { margin-bottom: 8px; font-size: 16px; font-weight: 600; }
+.upscale-form { display: grid; gap: 16px; }
+.upscale-hint { color: var(--text-2); font-size: 13px; line-height: 1.5; }
+.dropzone { display: grid; justify-items: center; gap: 6px; padding: 32px 20px; border-radius: var(--r-4); background: var(--surface); color: var(--text-2); text-align: center; cursor: pointer; transition: background .15s var(--ease), box-shadow .15s var(--ease); }
+.dropzone:hover, .dropzone.over { background: var(--surface-2); box-shadow: inset 0 0 0 2px var(--accent); }
+.dropzone strong { color: var(--text); font-weight: 600; font-size: 14px; }
+.dropzone small { color: var(--text-3); font-size: 12px; }
+.upscale-picked { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.upscale-picked li { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 6px 8px 6px 6px; border-radius: var(--r-3); background: var(--surface); }
+.upscale-picked img, .thumb-missing { width: 44px; height: 44px; border-radius: var(--r-2); object-fit: cover; }
+.thumb-missing { display: grid; place-items: center; background: var(--field); color: var(--text-3); }
+.upscale-picked .name { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.upscale-picked small { color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+.upscale-picked li.bad small { color: var(--danger); }
+.upscale-picked button { width: 32px; height: 32px; }
+.upscale-actions { display: flex; align-items: center; gap: 12px; }
+.upscale-actions .segmented { width: 132px; }
+.upscale-actions .primary { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; }
+.upscale-download { display: inline-flex; align-items: center; gap: 6px; justify-self: start; height: 30px; padding: 0 12px; font-size: 12px; }
+button.job-thumb { padding: 0; cursor: pointer; }
+button.job-thumb:disabled { cursor: default; }
+@media (max-width: 900px) { .upscale { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
+.upscale-detail { display: grid; gap: 8px; }
+.upscale-detail small { color: var(--text-3); font-size: 12px; line-height: 1.5; }
+.upscale-detail .detail-toggle { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 13px; }
+.upscale-detail .detail-toggle input { width: 16px; height: 16px; margin: 0; }
+.upscale-strength { display: grid; grid-template-columns: auto auto 1fr; align-items: center; gap: 10px; font-size: 13px; color: var(--text-2); }
+.upscale-strength output { font-variant-numeric: tabular-nums; color: var(--text); }
+/* Edit page shares the layout of the Upscale page */
+.edit-page { display: grid; grid-template-columns: minmax(320px, 520px) minmax(0, 1fr); gap: 48px; max-width: 1200px; align-items: start; }
+.edit-page h2 { margin-bottom: 8px; font-size: 16px; font-weight: 600; }
+.edit-form { display: grid; gap: 16px; }
+.edit-hint { color: var(--text-2); font-size: 13px; line-height: 1.5; }
+.edit-photo { display: grid; grid-template-columns: 120px 1fr; gap: 16px; align-items: center; padding: 8px; border-radius: var(--r-3); background: var(--surface); }
+.edit-photo img { width: 120px; max-height: 160px; border-radius: var(--r-2); object-fit: cover; }
+.edit-photo > div { display: grid; gap: 10px; justify-items: start; }
+.edit-examples { display: flex; flex-wrap: wrap; gap: 6px; }
+.edit-examples button { height: 28px; padding: 0 10px; font-size: 12px; }
+.edit-job { grid-template-columns: 56px 96px minmax(0, 1fr); }
+.edit-before { width: 56px; height: 84px; border-radius: var(--r-2); object-fit: cover; opacity: .85; }
+.edit-results { min-width: 0; }
+@media (max-width: 900px) { .edit-page { grid-template-columns: minmax(0, 1fr); gap: 32px; } }

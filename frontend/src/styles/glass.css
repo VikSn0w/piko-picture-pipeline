@@ -1,0 +1,122 @@
+/* Liquid Glass: only on what floats above images (top bar, prompt dock, panels, menus, toasts, viewer controls).
+   Lists, forms and settings stay on solid surfaces. Loaded last so it wins over the layout sheets. */
+.glass { background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); }
+.glass-tint {
+  background: linear-gradient(180deg, rgb(150 118 240 / 0.75), rgb(110 76 210 / 0.55));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 8px 30px rgb(128 93 223 / 0.45);
+}
+
+/* A single, very soft violet light behind the interface: it gives the black some depth and lets glass read even where there are no images. */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; opacity: 0.3;
+  background: radial-gradient(60% 45% at 78% -8%, rgb(128 93 223 / 0.55), transparent 70%), radial-gradient(45% 40% at 8% 105%, rgb(90 61 176 / 0.4), transparent 70%);
+}
+
+/* Type: Unbounded only for logo, page titles, empty states; everything else is Bricolage. */
+.brand-name, .auth-logo span, .placeholder h3, .empty-state::first-line { font-family: var(--font-display); letter-spacing: -0.025em; }
+.brand-name { font-size: 15px; font-weight: 600; }
+.auth-logo span { font-size: 17px; font-weight: 600; }
+.sr-only + .page-title, h1.page-title { font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: -0.03em; }
+
+/* Buttons are pills; the primary one is tinted glass */
+button, a.secondary, a.primary { border-radius: var(--r-pill); transition-duration: var(--dur-1); }
+button.icon { border-radius: 50%; }
+button.primary, a.primary {
+  background: linear-gradient(180deg, rgb(150 118 240 / 0.9), rgb(110 76 210 / 0.78));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 8px 30px rgb(128 93 223 / 0.35);
+}
+button.primary:hover:not(:disabled) { background: linear-gradient(180deg, rgb(165 135 250 / 0.95), rgb(125 90 225 / 0.85)); }
+button.delete-image, button.danger { color: var(--danger-glass); }
+
+/* Top bar: a floating glass pill */
+.topbar {
+  top: 12px; margin: 12px 16px 0; height: var(--topbar); padding: 0 14px; border: 0; border-radius: var(--r-pill);
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow);
+}
+.tabs { gap: 4px; align-items: center; padding: 0; }
+.tab { height: 36px; padding: 0 16px; border-radius: var(--r-pill); font-size: 14px; }
+.tab[aria-current=page] { background: linear-gradient(180deg, rgb(150 118 240 / 0.75), rgb(110 76 210 / 0.55)); color: var(--on-accent);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.5), inset 0 0 0 1px rgb(255 255 255 / 0.12), 0 4px 18px rgb(128 93 223 / 0.4); }
+.tab[aria-current=page]::after { display: none; }
+.tab:hover:not(:disabled):not([aria-current=page]) { background: rgb(255 255 255 / 0.07); }
+.tab[aria-current=page] .count { background: rgb(255 255 255 / 0.22); color: var(--on-accent); }
+.gpu-chip { border-radius: var(--r-pill); background: rgb(255 255 255 / 0.06); border-color: transparent; }
+.collections { top: calc(var(--topbar) + 40px); }
+
+/* Prompt dock */
+.composer { border-radius: var(--r-4); background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); position: sticky; bottom: 4px; z-index: 5; }
+.composer textarea.prompt { border-radius: var(--r-3); background: rgb(0 0 0 / 0.35); }
+.canvas { border-radius: var(--r-4); background: var(--field); }
+.canvas-actions a { background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); }
+.inspector { background: var(--surface); }
+
+/* Gallery: controls over thumbnails, bulk bar, notices */
+.card { border-radius: var(--r-3); }
+.card-overlay .gallery-controls, .card-overlay .card-actions > *, .flag {
+  background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); border-radius: var(--r-pill);
+}
+.card.selected, .card[aria-selected=true], .card.is-selected { outline: 2px solid var(--accent); outline-offset: 3px; }
+.gallery-bulk { position: sticky; bottom: 16px; z-index: 6; padding: 10px 14px; border-radius: var(--r-pill); background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); }
+.studio-notice, .studio-banner {
+  border-radius: var(--r-pill); background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-shadow); color: var(--text);
+}
+.collection-item { border-radius: var(--r-pill); }
+.collection-item.active { background: var(--accent-soft); }
+
+/* Menus and popovers */
+.gpu-popover { border: 0; border-radius: var(--r-4); background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow), var(--shadow-pop); }
+
+/* Viewer: toolbar and details panel float over the image */
+.image-viewer { border: 0; border-radius: var(--r-4); background: #000; }
+.image-viewer::backdrop { background: rgb(0 0 0 / 0.86); backdrop-filter: blur(14px); }
+.viewer-toolbar, .evaluation-panel { background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); border: 0; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18); }
+.viewer-content { background: #000; }
+.button-group { border-radius: var(--r-pill); background: rgb(0 0 0 / 0.35); }
+.button-group button { border-radius: var(--r-pill); }
+
+/* Sign-in card */
+.auth-card { border-radius: var(--r-4); background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow), var(--shadow-pop); }
+.auth-loading { display: grid; place-items: center; }
+
+/* Inputs: a little rounder, same quiet fill */
+input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=hidden]), textarea, select { border-radius: var(--r-2); }
+
+/* Loader: 3×3 glass modules lit by a light that travels around */
+.module-loader { display: inline-grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); gap: 11%; flex: none; }
+.module-loader i { border-radius: 24%; background: rgb(255 255 255 / 0.14); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3); animation: module-light 1.1s var(--ease) infinite both; }
+@keyframes module-light { 0%, 100% { background: rgb(255 255 255 / 0.14); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3); } 18% { background: var(--accent); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.6), 0 0 10px rgb(128 93 223 / 0.8); } }
+.activity-label { display: flex; align-items: center; gap: 10px; }
+.activity-label > span { display: grid; }
+
+/* Empty states: the faded monogram, a title, one line */
+.empty-state { display: grid; justify-items: center; gap: 14px; padding: 48px 16px; text-align: center; color: var(--text-3); }
+.empty-state::before {
+  content: ""; width: 56px; height: 60px; opacity: 0.16;
+  background: url("/logo-ghost.svg") center / contain no-repeat;
+}
+.placeholder svg.logo { opacity: 0.2; margin-bottom: 14px; }
+
+@supports not (backdrop-filter: blur(1px)) {
+  .glass, .topbar, .composer, .studio-notice, .studio-banner, .gpu-popover, .viewer-toolbar, .evaluation-panel, .auth-card, .gallery-bulk { background: rgb(22 22 30 / 0.94); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass, .topbar, .composer, .studio-notice, .studio-banner, .gpu-popover, .viewer-toolbar, .evaluation-panel, .auth-card, .gallery-bulk, .card-overlay .gallery-controls, .flag {
+    background: rgb(22 22 30); backdrop-filter: none; -webkit-backdrop-filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) { .module-loader i { animation: none; } .module-loader i:nth-child(5) { background: var(--accent); } }
+
+/* Phones: the top bar goes back to a plain full-width strip (a filter on it would capture the fixed bottom bar) and the bottom bar is the glass */
+@media (max-width: 900px) {
+  .topbar { margin: 0; top: 0; border-radius: 0; background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 -1px 0 var(--line); }
+  .tabs { background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); border-radius: 0; }
+  .tab { height: 100%; border-radius: 0; background: transparent; }
+  .tab[aria-current=page] { background: transparent; box-shadow: none; color: var(--accent); }
+  .tab[aria-current=page]::after { display: block; }
+  .tab[aria-current=page] .count { background: var(--accent-soft); color: var(--accent); }
+  .collections { top: auto; }
+  .composer { position: static; }
+  .gallery-bulk { bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .studio-notice, .studio-banner { border-radius: var(--r-3); }
+}

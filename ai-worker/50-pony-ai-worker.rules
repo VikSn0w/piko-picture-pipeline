@@ -1,0 +1,15 @@
+// Let the account YOUR_USER start/stop/restart ONLY pony-ai-worker.service without sudo,
+// so worker updates can be rolled out over SSH. Nothing else is granted:
+// not enable/disable, not other units, not editing the unit file.
+// Replace YOUR_USER with the account that owns the worker, then install: sudo install -m 644 50-pony-ai-worker.rules /etc/polkit-1/rules.d/
+// Remove:  sudo rm /etc/polkit-1/rules.d/50-pony-ai-worker.rules
+polkit.addRule(function (action, subject) {
+    if (action.id === "org.freedesktop.systemd1.manage-units" &&
+        subject.user === "YOUR_USER" &&
+        action.lookup("unit") === "pony-ai-worker.service") {
+        var verb = action.lookup("verb");
+        if (verb === "start" || verb === "stop" || verb === "restart") {
+            return polkit.Result.YES;
+        }
+    }
+});

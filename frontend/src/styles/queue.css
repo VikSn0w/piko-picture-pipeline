@@ -1,0 +1,23 @@
+.queue { display: grid; gap: 32px; max-width: 1080px; }
+.queue h2 { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 14px; font-weight: 600; color: var(--text-2); }
+.job-list { display: grid; }
+.job { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.job-thumb { display: grid; place-items: center; width: 64px; height: 64px; border-radius: var(--r-2); background: var(--field); overflow: hidden; }
+.job-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.job-main { display: grid; gap: 4px; min-width: 0; align-content: center; }
+.job-line { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.job-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; }
+.job-state i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.job-state.waiting, .job-state.queued { color: var(--text-2); }
+.job-state.dispatching { color: var(--info); }
+.job-state.running { color: var(--warn); }
+.job-state.running i { animation: pulse 1.4s ease-in-out infinite; }
+.job-state.completed { color: var(--ok); }
+.job-state.failed { color: var(--danger); }
+.job-state.uncertain { color: var(--warn); }
+@keyframes pulse { 50% { opacity: .3; } }
+.job-prompt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: 14px; }
+.job .dot { width: 10px; height: 10px; }
+.job .dot.running { background: var(--warn); }
+.job .dot.failed { background: var(--danger); }
+.job progress { margin-top: 4px; }

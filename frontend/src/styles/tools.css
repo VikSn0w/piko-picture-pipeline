@@ -1,0 +1,56 @@
+/* Assisted prompt, reference image, LoRA picker and other small tools */
+.assisted-result { display: grid; gap: 10px; padding: 12px; border-radius: var(--r-2); background: var(--field); font-size: 13px; }
+.assisted-result p { overflow-wrap: anywhere; }
+.assisted-result ol { margin: 4px 0 0; padding-left: 18px; display: grid; gap: 10px; }
+.assisted-result li p { margin-bottom: 6px; }
+.tool-body > textarea { min-height: 72px; }
+.worker-progress { display: grid; gap: 6px; font-size: 12px; color: var(--text-3); }
+.reference-panel .tool-body { gap: 12px; }
+.reference-preview { position: relative; display: grid; justify-items: start; }
+.reference-preview img { max-width: 100%; max-height: 200px; object-fit: contain; border-radius: var(--r-2); }
+.reference-preview button { position: absolute; top: 6px; right: 6px; width: 32px; height: 32px; padding: 0; background: oklch(0.1 0 0 / 0.65); backdrop-filter: blur(6px); }
+.reference-recent { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
+.reference-recent li { display: grid; gap: 4px; align-content: start; }
+.reference-recent li > button:first-child { width: 100%; height: auto; aspect-ratio: 1; padding: 0; border-radius: var(--r-2); overflow: hidden; }
+.reference-recent img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.reference-recent li > button.secondary { height: 28px; padding: 0; }
+.prompt-fix { display: grid; gap: 6px; margin: 8px 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-2); }
+.prompt-fix del, .prompt-fix ins { display: inline-block; margin: 2px 4px 2px 0; padding: 1px 6px; border-radius: 4px; text-decoration: none; }
+.prompt-fix del { text-decoration: line-through; background: var(--danger-soft); }
+.prompt-fix ins { background: oklch(0.78 0.15 160 / 0.14); }
+.lora-picker { gap: 8px; }
+.lora-picker > label { display: flex; justify-content: space-between; }
+.lora-row { display: grid; grid-template-columns: 1fr 72px 32px; gap: 6px; align-items: center; }
+.lora-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+.lora-row button { width: 32px; height: 32px; padding: 0; }
+.lora-row input { height: 32px; }
+.check-row { display: flex; align-items: center; gap: 8px; }
+.progress-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-size: 13px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.quick-masks { display: flex; gap: 6px; margin-bottom: 12px; }
+.quick-masks button { flex: 1; height: 32px; padding: 0 10px; }
+.revise-controls label.detail-toggle { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; margin-top: 4px; font-weight: 600; }
+.revise-controls label.detail-toggle input { flex: none; width: 16px; height: 16px; margin: 0; }
+.character-panel label { display: flex; align-items: center; gap: 6px; }
+.character-panel label small { color: var(--text-3); font-weight: 400; }
+.character-list { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.character-list button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; overflow: hidden; border-radius: var(--r-3); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border, transparent); }
+.character-list button.selected { box-shadow: 0 0 0 2px var(--accent); }
+.character-list img { width: 100%; height: 100%; object-fit: cover; }
+.character-list .character-none { width: auto; padding: 0 12px; font-size: 12px; }
+
+/* Recipes and model comparison */
+.recipe-list { display: grid; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; }
+.recipe-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+.recipe-list li > button:first-child { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px; min-height: 40px; padding: 6px 12px; text-align: left; }
+.recipe-list small { color: var(--text-3); }
+.recipe-save { display: flex; gap: 6px; }
+.recipe-save input { flex: 1; min-width: 0; }
+.compare-list { display: grid; gap: 4px; margin: 0 0 8px; padding: 0; list-style: none; }
+.compare-list label { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.compare-list input { width: 16px; height: 16px; margin: 0; }
+
+.autofix-switch { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.autofix-switch input { width: 16px; height: 16px; margin: 2px 0 0; flex: none; }
+.autofix-switch span { display: grid; gap: 2px; font-size: 13px; }
+.autofix-switch small { color: var(--text-3); font-size: 12px; line-height: 1.4; }

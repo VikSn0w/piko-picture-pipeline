@@ -1,0 +1,68 @@
+/* Create: the canvas leads, prompt docked under it, parameters in a quiet inspector */
+.workspace { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 340px; }
+.stage { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; padding: 18px 24px 18px; overflow-y: auto; }
+.canvas {
+  position: relative; flex: 1 1 360px; min-height: 360px; border-radius: var(--r-4); background: var(--field);
+  box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; overflow: hidden;
+}
+.canvas > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.canvas-actions { position: absolute; right: 14px; bottom: 14px; opacity: 0; transition: opacity .2s var(--ease); }
+.canvas:hover .canvas-actions, .canvas:focus-within .canvas-actions { opacity: 1; }
+.canvas-actions a { background: rgb(0 0 0 / 0.8); backdrop-filter: blur(8px); }
+.placeholder { display: grid; justify-items: center; gap: 6px; max-width: 320px; padding: 24px; text-align: center; color: var(--text-3); }
+.placeholder svg { margin-bottom: 8px; opacity: .6; }
+.placeholder h3 { font-size: 16px; font-weight: 600; color: var(--text-2); }
+.placeholder p { font-size: 13px; }
+
+.composer { flex-shrink: 0; display: grid; gap: 10px; padding: 14px 14px 12px; border-radius: var(--r-4); background: var(--surface); }
+.composer-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.composer-head label { margin: 0; }
+.composer-head button { height: 28px; padding: 0 10px; font-size: 12px; }
+.composer textarea.prompt { min-height: 116px; border-color: transparent; background: var(--field); font-size: 15px; line-height: 1.55; }
+.negative-field summary { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text-2); font-size: 12px; font-weight: 500; list-style: none; }
+.negative-field summary::-webkit-details-marker { display: none; }
+.negative-field summary::before { content: ""; width: 14px; height: 14px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat; transition: rotate .2s var(--ease); }
+.negative-field[open] summary::before { rotate: 90deg; }
+.negative-field textarea { margin-top: 8px; min-height: 56px; }
+.has-value { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.composer-foot { display: flex; align-items: center; gap: 12px; }
+.composer-foot .model-chip { color: var(--text-3); font-size: 12px; margin-right: auto; }
+.composer-foot .model-chip b { color: var(--text-2); font-weight: 500; }
+
+.tools { flex-shrink: 0; display: grid; gap: 8px; }
+.tool-row { border-radius: var(--r-3); background: var(--surface); }
+.tool-row > summary { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; cursor: pointer; list-style: none; font-size: 13px; font-weight: 500; color: var(--text-2); }
+.tool-row > summary::-webkit-details-marker { display: none; }
+.tool-row > summary::after { content: ""; margin-left: auto; width: 14px; height: 14px; background: currentColor; opacity: .6; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; transition: rotate .2s var(--ease); }
+.tool-row[open] > summary::after { rotate: 180deg; }
+.tool-row > summary:hover { color: var(--text); }
+.tool-row > summary .badge { font-size: 11px; font-weight: 500; color: var(--accent); padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); }
+.tool-body { display: grid; gap: 12px; padding: 4px 14px 14px; }
+
+/* Inspector */
+.inspector { min-height: 0; overflow-y: auto; border-left: 1px solid var(--line); background: var(--surface); }
+.group { border-bottom: 1px solid var(--line); }
+.group > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 20px; cursor: pointer; list-style: none; font-size: 13px; font-weight: 600; }
+.group > summary::-webkit-details-marker { display: none; }
+.group > summary::after { content: ""; margin-left: auto; width: 14px; height: 14px; background: var(--text-3); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat; transition: rotate .2s var(--ease); }
+.group[open] > summary::after { rotate: 180deg; }
+.group > summary .summary-value { margin-left: auto; margin-right: 8px; color: var(--text-3); font-size: 12px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.group-body { display: grid; gap: 16px; padding: 2px 20px 20px; }
+.field { display: grid; gap: 6px; min-width: 0; }
+.field > label, .field-head label { margin: 0; }
+.field-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.field-head output { color: var(--text); font-size: 13px; font-weight: 600; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.field-row.seed { grid-template-columns: 1fr auto; align-items: end; }
+.presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.presets button { height: 30px; padding: 0 10px; background: var(--surface-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.switch-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0; color: var(--text); font-size: 13px; cursor: pointer; }
+.switch-row small { display: block; margin-top: 2px; }
+
+@media (max-width: 1300px) { .workspace { grid-template-columns: minmax(0, 1fr) 300px; } .group > summary, .group-body { padding-left: 16px; padding-right: 16px; } }
+@media (max-width: 900px) {
+  .workspace { display: block; }
+  .stage { overflow: visible; }
+  .inspector { overflow: visible; border-left: 0; border-top: 1px solid var(--line); }
+  .canvas { min-height: 300px; }
+}

@@ -1,0 +1,91 @@
+/* App frame: slim top bar, activity strip, page area */
+.studio { min-height: 100dvh; display: flex; flex-direction: column; }
+/* Create fills the window (canvas and inspector scroll on their own); the other pages scroll as a document. */
+.studio-create { height: 100dvh; overflow: hidden; }
+@media (max-width: 900px) { .studio-create { height: auto; overflow: visible; } }
+.topbar {
+  position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 28px;
+  height: var(--topbar); flex-shrink: 0; padding: 0 20px;
+  background: rgb(0 0 0 / 0.88); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+.logo { flex: none; display: block; }
+.tabs { display: flex; gap: 2px; height: 100%; }
+.tab {
+  position: relative; display: inline-flex; align-items: center; gap: 8px; height: 100%; padding: 0 14px; border-radius: 0;
+  background: transparent; color: var(--text-2); font-size: 14px; font-weight: 500;
+}
+.tab:hover:not(:disabled) { background: transparent; color: var(--text); }
+.tab[aria-current=page] { color: var(--text); }
+.tab[aria-current=page]::after { content: ""; position: absolute; left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 2px 2px 0 0; background: var(--accent); }
+.count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.topbar-end { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+
+.gpu-chip { gap: 9px; height: 32px; padding: 0 12px; background: transparent; border-color: var(--line); color: var(--text-2); font-size: 13px; }
+.gpu-chip:hover:not(:disabled) { background: var(--surface); color: var(--text); }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); flex-shrink: 0; }
+.dot.online { background: var(--ok); box-shadow: 0 0 0 3px oklch(0.78 0.15 160 / 0.18); }
+.live-off { font-size: 12px; color: var(--warn); }
+.gpu-popover {
+  position: fixed; inset: auto; top: calc(var(--topbar) - 2px); right: 20px; margin: 0; width: 280px; padding: 16px;
+  border: 1px solid var(--line-2); border-radius: var(--r-3); background: var(--surface-2); color: var(--text); box-shadow: var(--shadow-pop);
+}
+.gpu-popover h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.gpu-popover .status { margin: 4px 0 14px; color: var(--text-3); font-size: 12px; }
+.gpu-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.gpu-stats div { display: grid; gap: 2px; }
+.gpu-stats span { color: var(--text-3); font-size: 12px; }
+.gpu-stats b { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.meter { height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.meter > div { height: 100%; border-radius: inherit; background: var(--accent); transition: width .4s var(--ease); }
+.gpu-popover .meter-label { display: flex; justify-content: space-between; margin-bottom: 6px; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
+
+.page { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.page-gallery, .page-queue, .page-upscale, .page-edit { padding: 24px 28px 56px; }
+.studio-notice { margin: 0 28px 0; padding: 10px 14px; border-radius: var(--r-2); background: var(--accent-soft); color: var(--accent); font-size: 13px; }
+.page-gallery > .error, .page-queue > .error { margin-bottom: 12px; }
+
+/* Activity strip: one row per running thing, below the top bar on every page */
+.activity { display: grid; gap: 0; border-bottom: 1px solid var(--line); background: var(--surface); }
+.activity-row { display: grid; grid-template-columns: minmax(180px, 280px) minmax(120px, 1fr) auto auto; align-items: center; gap: 20px; padding: 8px 28px; font-size: 13px; }
+.activity-row + .activity-row { border-top: 1px solid var(--line); }
+.activity-label { display: grid; gap: 1px; min-width: 0; }
+.activity-label strong { font-weight: 600; }
+.activity-label small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.activity-pct { min-width: 44px; text-align: right; color: var(--accent); font-weight: 600; font-variant-numeric: tabular-nums; }
+.activity-meta { display: flex; gap: 16px; min-width: 0; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.activity-meta:empty { display: none; }
+.activity-meta b { color: var(--text-2); font-weight: 500; }
+.activity-row.batch progress::-webkit-progress-value { background: var(--ok); }
+.activity-row.batch progress::-moz-progress-bar { background: var(--ok); }
+
+@media (max-width: 900px) {
+  .page-gallery, .page-queue, .page-upscale, .page-edit { padding: 16px 14px 40px; }
+  .activity-row { grid-template-columns: 1fr auto; padding: 10px 14px; }
+  .activity-row progress { grid-column: 1 / -1; order: 3; }
+  .activity-meta { display: none; }
+}
+
+/* Quiet, non-blocking messages */
+.studio-banner { margin: 0 28px 12px; padding: 8px 14px; border-radius: var(--r-2); background: var(--surface); color: var(--text-2); font-size: 13px; }
+.soft-note { display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 8px 8px 8px 12px; border-radius: var(--r-2); background: var(--surface); color: var(--text-2); font-size: 12px; line-height: 1.5; }
+.soft-note span { flex: 1; }
+.soft-note button { width: 28px; height: 28px; margin: -3px 0; flex: none; padding: 0; }
+@media (max-width: 900px) { .studio-banner { margin: 0 14px 12px; } }
+
+/* Phones: the sections move to a bar at the bottom (thumb reach, nothing to scroll); the top bar keeps brand mark, GPU and account */
+@media (max-width: 900px) {
+  /* A backdrop-filter on an ancestor becomes the containing block of fixed children: the bottom bar needs it off here. */
+  .topbar { backdrop-filter: none; background: rgb(0 0 0 / 0.97); gap: 12px; padding: 0 12px; padding-top: env(safe-area-inset-top); height: calc(var(--topbar) + env(safe-area-inset-top)); }
+  .brand-name { display: none; }
+  .tabs {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; justify-content: space-around; gap: 0;
+    height: calc(56px + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+    background: rgb(0 0 0 / 0.94); backdrop-filter: blur(14px); border-top: 1px solid var(--line);
+  }
+  .tab { flex: 1; flex-direction: column; justify-content: center; gap: 3px; padding: 0 4px; font-size: 12px; }
+  .tab[aria-current=page]::after { top: -1px; bottom: auto; left: 22%; right: 22%; border-radius: 0 0 2px 2px; }
+  .tab .count { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; font-size: 11px; }
+  .studio { padding-bottom: calc(56px + env(safe-area-inset-bottom)); }
+  .gpu-popover { right: 12px; width: min(280px, calc(100vw - 24px)); }
+}

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Piko Picture Pipeline">
+  <title>Piko Picture Pipeline</title>
+  <rect width="1024" height="1024" fill="#15151A"/>
+  <rect x="235.52" y="216.80" width="72.00" height="72.00" rx="20.16" fill="#805DDF"/>
+  <rect x="321.92" y="216.80" width="72.00" height="72.00" rx="20.16" fill="#805DDF"/>
+  <rect x="408.32" y="216.80" width="72.00" height="72.00" rx="20.16" fill="#805DDF"/>
+  <rect x="494.72" y="216.80" width="72.00" height="72.00" rx="20.16" fill="#805DDF"/>
+  <rect x="235.52" y="303.20" width="72.00" height="72.00" rx="20.16" fill="#805DDF"/>
+  <rect x="581.12" y="303.20" width="72.00" height="72.00" rx="20.16" fill="#805DDF"/>
+  <rect x="235.52" y="389.60" width="72.00" height="72.00" rx="20.16" fill="#805DDF"/>
+  <rect x="581.12" y="389.60" width="72.00" height="72.00" rx="20.16" fill="#805DDF"/>
+  <rect x="235.52" y="476.00" width="72.00" height="72.00" rx="20.16" fill="#805DDF"/>
+  <rect x="321.92" y="476.00" width="72.00" height="72.00" rx="20.16" fill="#805DDF"/>
+  <rect x="408.32" y="476.00" width="72.00" height="72.00" rx="20.16" fill="#805DDF"/>
+  <rect x="494.72" y="476.00" width="72.00" height="72.00" rx="20.16" fill="#805DDF"/>
+  <rect x="235.52" y="562.40" width="72.00" height="72.00" rx="20.16" fill="#805DDF"/>
+  <rect x="235.52" y="648.80" width="72.00" height="72.00" rx="20.16" fill="#805DDF"/>
+  <rect x="235.52" y="735.20" width="72.00" height="72.00" rx="20.16" fill="#805DDF"/>
+  <rect x="674.72" y="216.80" width="33.12" height="33.12" rx="9.36" fill="#B39FFF"/>
+  <rect x="715.04" y="216.80" width="33.12" height="33.12" rx="9.36" fill="#B39FFF"/>
+  <rect x="755.36" y="216.80" width="33.12" height="33.12" rx="9.36" fill="#B39FFF"/>
+  <rect x="755.36" y="257.12" width="33.12" height="33.12" rx="9.36" fill="#B39FFF"/>
+  <rect x="715.04" y="297.44" width="33.12" height="33.12" rx="9.36" fill="#B39FFF"/>
+  <rect x="755.36" y="297.44" width="33.12" height="33.12" rx="9.36" fill="#B39FFF"/>
+  <rect x="755.36" y="337.76" width="33.12" height="33.12" rx="9.36" fill="#B39FFF"/>
+  <rect x="674.72" y="378.08" width="33.12" height="33.12" rx="9.36" fill="#B39FFF"/>
+  <rect x="715.04" y="378.08" width="33.12" height="33.12" rx="9.36" fill="#B39FFF"/>
+  <rect x="755.36" y="378.08" width="33.12" height="33.12" rx="9.36" fill="#B39FFF"/>
+</svg>
