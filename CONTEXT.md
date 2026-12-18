@@ -10,7 +10,7 @@ generator, image evaluator, corrector, masker).
 
 - **Nappi** (io): `backend/`, `frontend/`, migrazioni DB, contratto API,
   servizi AI, test backend/web.
-- **Giovanni**: `ios/`, progetto Xcode, client SwiftUI, test iOS. Consuma
+- **Giovanni**: app Apple (iPhone, iPad, Mac nativo) in un repository separato, non in questo. Consuma
   `API_CONTRACT.md` — non modifico il suo codice senza coordinamento.
 - **Luca**: infrastruttura (homelab, GPU node, `pcctl`).
 
