@@ -230,11 +230,17 @@ def enqueue(items, user_id):
         if settings.seed is None:
             settings.seed = secrets.randbelow(2147483648)
 
+        from backend.services.personas import apply_to_job
+        extra = apply_to_job(settings, user_id)  # expands {identity}/{body}; 422/404 for a bad persona
+        stored = settings.model_dump_json()
+        if extra:
+            stored = json.dumps({**json.loads(stored), **extra})
+
         job_id = str(uuid4())
 
         records.append((
             job_id, time.time(),
-            settings.model_dump_json(), "waiting", batch_id, user_id
+            stored, "waiting", batch_id, user_id
         ))
 
         result.append({"id": job_id, "seed": settings.seed})
@@ -249,7 +255,7 @@ def enqueue(items, user_id):
     return result
 
 
-def get_source(job_id, image, user_id):
+def get_source(job_id, image, user_id, *, still=True):
     with connect() as db:
         row = db.execute(
             "SELECT * FROM generations WHERE id=? AND state='completed' AND user_id=?",
@@ -268,6 +274,9 @@ def get_source(job_id, image, user_id):
 
     if path.parent != config.OUTPUT.resolve() or not path.is_file():
         raise HTTPException(404, "Image file missing")
+
+    if still and path.suffix.lower() == ".mp4":
+        raise HTTPException(422, "Not available for videos")
 
     return row, path
 
@@ -327,7 +336,7 @@ def apply_gallery_update(job_id, image, rating, note, hidden, delete, path):
         if delete:
             dependent = db.execute("""
                 SELECT id FROM generations
-                WHERE kind IN ('upscale','img2img','inpaint')
+                WHERE kind IN ('upscale','img2img','inpaint','video')
                 AND source_image=?
                 AND state IN ('waiting','dispatching','queued','running')
                 LIMIT 1

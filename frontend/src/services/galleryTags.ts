@@ -91,7 +91,7 @@ export function jobMatches(job: Job, filters: GalleryFilters) {
 }
 
 const LABELS: Record<string, string> = {
-  'type:text': 'From text', 'type:base-image': 'From a base image', 'type:revision': 'Revisions', 'type:upscale': 'Upscales', 'type:edit': 'Edits',
+  'type:text': 'From text', 'type:base-image': 'From a base image', 'type:revision': 'Revisions', 'type:upscale': 'Upscales', 'type:edit': 'Edits', 'type:video': 'Videos',
   'format:portrait': 'Portrait', 'format:landscape': 'Landscape', 'format:square': 'Square',
   'feature:hires': 'Hires fix', 'feature:lora': 'With LoRA', 'feature:character': 'With character',
   'subject:person': 'People', 'subject:selfie': 'Selfies', 'subject:portrait': 'Portraits', 'subject:scenery': 'Scenery',

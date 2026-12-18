@@ -30,6 +30,14 @@ export type Settings = {
   character?: string | null
   /** Edit mode: `character` is the photo that was changed (Edit page). */
   edit?: boolean
+  /** Video jobs (kind "video"): length in seconds, frames per second and quality. */
+  seconds?: number
+  fps?: number
+  quality?: 'standard' | 'high' | 'max'
+  /** A saved persona (fictional adult): `{identity}` and `{body}` in the prompt are replaced when the job is queued. */
+  persona?: string | null
+  /** Jobs made with a persona: the prompt as written, placeholders included (`prompt` holds the expanded text). */
+  scene?: string
   /** Edit mode: a close-up of the face that was kept. */
   face?: string | null
 }

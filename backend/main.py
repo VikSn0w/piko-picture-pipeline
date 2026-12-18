@@ -17,6 +17,7 @@ from backend.database import init_schema
 from backend.routers.assisted import router as assisted_router
 from backend.routers.references import router as references_router
 from backend.routers.maintenance import router as maintenance_router
+from backend.routers.personas import router as personas_router
 from backend.routers.recipes import router as recipes_router
 from backend.services import prompt_worker
 from backend.services.gpu_manager import gpu_manager
@@ -203,6 +204,7 @@ app.include_router(assisted_router)
 app.include_router(references_router)
 app.include_router(maintenance_router)
 app.include_router(recipes_router)
+app.include_router(personas_router)
 app.include_router(images_router)
 app.include_router(auth_router)
 app.include_router(admin_router)

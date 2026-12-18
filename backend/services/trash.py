@@ -80,6 +80,14 @@ def delete_forever(user_id: str, job_id: str, image: str) -> None:
     with connect() as db:
         row = _owned(db, job_id, image, user_id)
     trash_path(row["image"]).unlink(missing_ok=True)
+    _drop_poster(row["image"])
+
+
+def _drop_poster(image: str) -> None:
+    """A video's first-frame still is kept in outputs/ while the video is in the trash; it goes with the video for good."""
+    if image.lower().endswith(".mp4"):
+        from backend.services.video import poster_path
+        poster_path(config.OUTPUT / image.rsplit("/", 1)[-1]).unlink(missing_ok=True)
 
 
 def purge_expired(now: float | None = None) -> int:
@@ -96,5 +104,6 @@ def purge_expired(now: float | None = None) -> int:
         stamp = stamps.get(path.name) or path.stat().st_mtime
         if stamp < limit:
             path.unlink(missing_ok=True)
+            _drop_poster(path.name)
             removed += 1
     return removed

@@ -1,12 +1,12 @@
 import { api } from './api'
 
 export type WorkerPhase = 'idle' | 'waiting' | 'freeing' | 'loading' | 'running' | 'working'
-export type WorkerOperation = 'propose' | 'evaluate' | 'refine' | 'segment'
+export type WorkerOperation = 'propose' | 'evaluate' | 'refine' | 'persona' | 'segment'
 
 export type WorkerStatus = { phase: WorkerPhase; operation: WorkerOperation | null }
 
 const PHASES: readonly unknown[] = ['idle', 'waiting', 'freeing', 'loading', 'running', 'working']
-const OPERATIONS: readonly unknown[] = ['propose', 'evaluate', 'refine', 'segment']
+const OPERATIONS: readonly unknown[] = ['propose', 'evaluate', 'refine', 'persona', 'segment']
 
 /** What the AI worker is doing now; null when the answer is not in the expected shape (older backend). */
 export async function fetchWorkerStatus(signal: AbortSignal): Promise<WorkerStatus | null> {
@@ -23,6 +23,7 @@ export async function fetchWorkerStatus(signal: AbortSignal): Promise<WorkerStat
 const MODEL: Record<WorkerOperation, { loading: string; running: string }> = {
   propose: { loading: 'Loading the language model', running: 'Writing your prompt' },
   refine: { loading: 'Loading the language model', running: 'Editing the prompt' },
+  persona: { loading: 'Loading the language model', running: 'Writing the character sheet' },
   evaluate: { loading: 'Loading the vision model', running: 'Looking at the image' },
   segment: { loading: 'Loading SAM 3', running: 'Finding the object' },
 }

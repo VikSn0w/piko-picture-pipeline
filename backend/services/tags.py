@@ -57,6 +57,8 @@ def derive_tags(kind: str | None, parent_job_id: str | None, settings: dict) -> 
     # Corrector); an img2img without a parent comes from "Use as base" / an uploaded start image.
     if settings.get("edit"):
         tags.add("type:edit")
+    elif kind == "video":
+        tags.add("type:video")
     elif kind == "upscale":
         tags.add("type:upscale")
     elif parent_job_id:

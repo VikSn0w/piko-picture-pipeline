@@ -100,3 +100,20 @@
   .mask-editor img { max-height: 36dvh; }
 }
 @media (max-width: 650px) { .image-viewer { width: 100vw; height: 100dvh; border-radius: 0; } }
+
+/* Video in the viewer */
+.viewer-content video { display: block; width: 100%; height: 100%; min-height: 240px; object-fit: contain; background: #000; }
+
+/* Image details beside the picture (above the evaluation) */
+.viewer-side { width: 340px; flex-shrink: 0; min-height: 0; overflow-y: auto; background: var(--surface); border-left: 1px solid var(--line); }
+.viewer-side .evaluation-panel { width: auto; overflow: visible; border-left: 0; border-top: 1px solid var(--line); }
+.image-info { padding: 14px 20px; font-size: 13px; }
+.image-info summary { cursor: pointer; font-size: 14px; font-weight: 600; }
+.image-info dl { display: grid; gap: 4px; margin: 10px 0; }
+.image-info dl div { display: grid; grid-template-columns: 76px 1fr; gap: 8px; }
+.image-info dt { color: var(--text-3); }
+.image-info dd { margin: 0; color: var(--text); overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.image-info h4 { margin: 12px 0 4px; font-size: 12px; font-weight: 600; color: var(--text-2); }
+.image-info .info-text { margin: 0 0 6px; max-height: 9.5em; overflow-y: auto; color: var(--text-2); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.image-info button.ghost { height: 30px; }
+@media (max-width: 900px) { .viewer-side { width: auto; max-height: 45%; border-left: 0; border-top: 1px solid var(--line); } }

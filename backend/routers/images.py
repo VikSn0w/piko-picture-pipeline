@@ -38,7 +38,12 @@ async def serve_image(filename: str, user: dict = Depends(current_user)):
 
 
 def _thumbnail_source(job_id: UUID, image: str, user_id: str) -> Path:
-    _, path = get_source(job_id, image, user_id)
+    _, path = get_source(job_id, image, user_id, still=False)
+    if path.suffix.lower() == '.mp4':
+        from backend.services.video import poster_path
+        path = poster_path(path)
+        if not path.is_file():
+            raise HTTPException(404, 'Thumbnail unavailable')
     with connect() as db:
         deleted = db.execute(
             'SELECT 1 FROM image_gallery WHERE job_id=? AND image=? AND deleted=1', (str(job_id), image),

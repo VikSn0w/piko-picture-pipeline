@@ -339,6 +339,59 @@ def _detail_graph(graph: dict, s: dict, model_ref, vae_ref, source: str, mask: s
     return graph
 
 
+async def build_video(client, row):
+    """Wan 2.2 14B image to video, two experts (high noise, then low noise), with the 4-step LoRAs unless the job is `max`.
+    Optional RIFE interpolation before the file is encoded. Node 7 is the video (as node 7 is the image of the other
+    graphs), node 8 the first-frame still."""
+    from backend.services import video
+
+    s = json.loads(row["settings"])
+    source = await upload_input(client, _source_path(row), f"studio_{row['id']}.png")
+    lora = s.get("lora", True)  # jobs made before the max quality always had the LoRAs
+    steps, split = s["steps"], s.get("split", 2)
+    length = s.get("generated_frames", s["frames"])
+    graph = {
+        "20": {"class_type": "UNETLoader", "inputs": {"unet_name": video.UNET_HIGH, "weight_dtype": "default"}},
+        "21": {"class_type": "UNETLoader", "inputs": {"unet_name": video.UNET_LOW, "weight_dtype": "default"}},
+        "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": video.CLIP, "type": "wan", "device": "default"}},
+        "3": {"class_type": "VAELoader", "inputs": {"vae_name": video.VAE}},
+        "24": {"class_type": "ModelSamplingSD3", "inputs": {"model": ["20", 0], "shift": s.get("shift", video.RECIPES["fast"]["shift"])}},
+        "25": {"class_type": "ModelSamplingSD3", "inputs": {"model": ["21", 0], "shift": s.get("shift", video.RECIPES["fast"]["shift"])}},
+        "4": {"class_type": "LoadImage", "inputs": {"image": source}},
+        "5": {"class_type": "CLIPTextEncode", "inputs": {"text": s["prompt"], "clip": ["2", 0]}},
+        "6": {"class_type": "CLIPTextEncode", "inputs": {"text": s["negative"], "clip": ["2", 0]}},
+        "10": {"class_type": "WanImageToVideo", "inputs": {
+            "positive": ["5", 0], "negative": ["6", 0], "vae": ["3", 0], "width": s["width"], "height": s["height"],
+            "length": length, "batch_size": 1, "start_image": ["4", 0]}},
+        "11": {"class_type": "KSamplerAdvanced", "inputs": {
+            "model": ["24", 0], "add_noise": "enable", "noise_seed": s["seed"], "steps": steps, "cfg": s["cfg"],
+            "sampler_name": s["sampler"], "scheduler": s["scheduler"], "positive": ["10", 0], "negative": ["10", 1],
+            "latent_image": ["10", 2], "start_at_step": 0, "end_at_step": split, "return_with_leftover_noise": "enable"}},
+        "26": {"class_type": "KSamplerAdvanced", "inputs": {
+            "model": ["25", 0], "add_noise": "disable", "noise_seed": 0, "steps": steps, "cfg": s["cfg"],
+            "sampler_name": s["sampler"], "scheduler": s["scheduler"], "positive": ["10", 0], "negative": ["10", 1],
+            "latent_image": ["11", 0], "start_at_step": split, "end_at_step": 10000, "return_with_leftover_noise": "disable"}},
+        "12": {"class_type": "VAEDecode", "inputs": {"samples": ["26", 0], "vae": ["3", 0]}},
+        "14": {"class_type": "ImageFromBatch", "inputs": {"image": ["12", 0], "batch_index": 0, "length": 1}},
+        "8": {"class_type": "SaveImage", "inputs": {"images": ["14", 0], "filename_prefix": "video/PonyStudio_poster"}},
+    }
+    if lora:
+        graph["22"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["20", 0], "lora_name": video.LORA_HIGH, "strength_model": 1.0}}
+        graph["23"] = {"class_type": "LoraLoaderModelOnly", "inputs": {"model": ["21", 0], "lora_name": video.LORA_LOW, "strength_model": 1.0}}
+        graph["24"]["inputs"]["model"] = ["22", 0]
+        graph["25"]["inputs"]["model"] = ["23", 0]
+    frames_from = ["12", 0]
+    if s.get("smooth"):
+        graph["30"] = {"class_type": "FrameInterpolationModelLoader", "inputs": {"model_name": video.INTERP_MODEL}}
+        graph["31"] = {"class_type": "FrameInterpolate", "inputs": {"interp_model": ["30", 0], "images": ["12", 0], "multiplier": 2}}
+        frames_from = ["31", 0]
+    graph["13"] = {"class_type": "CreateVideo", "inputs": {"images": frames_from, "fps": float(s["fps"])}}
+    graph["7"] = {"class_type": "SaveVideo", "inputs": {
+        "video": ["13", 0], "filename_prefix": "video/PonyStudio", "format": "mp4", "format.codec": "h264",
+        "format.codec.encoding": "re-encode", "format.codec.encoding.crf": float(s.get("crf", video.CRF))}}
+    return graph
+
+
 async def build_revision(client, row):
     settings = json.loads(row["settings"])
     source = await upload_input(client, _source_path(row), f"studio_{row['id']}.png")
@@ -354,8 +407,8 @@ async def build_revision(client, row):
 async def dispatch(client, row):
     job_id = row["id"]
 
-    if row["kind"] in ("upscale", "img2img", "inpaint"):
-        build = upscale_workflow if row["kind"] == "upscale" else build_revision
+    if row["kind"] in ("upscale", "img2img", "inpaint", "video"):
+        build = {"upscale": upscale_workflow, "video": build_video}.get(row["kind"], build_revision)
         try:
             graph = await build(client, row)
         except httpx.HTTPStatusError as exc:
@@ -447,12 +500,15 @@ async def collect(client, row, running, pending, prewarmer: ThumbnailPrewarmer |
         return
 
     saved = []
+    outputs = result.get("outputs", {})
 
-    for i, image in enumerate(result.get("outputs", {}).get("7", {}).get("images", [])):
+    for i, image in enumerate(outputs.get("7", {}).get("images", [])):
         response = await client.get(config.COMFY + "/view", params=image)
         response.raise_for_status()
 
-        filename = f"{job_id}_{i}.png"
+        # A video job's node 7 saves an MP4; everything else saves PNG.
+        suffix = ".mp4" if str(image.get("filename", "")).lower().endswith(".mp4") else ".png"
+        filename = f"{job_id}_{i}{suffix}"
         target = config.OUTPUT / filename
         temporary = config.OUTPUT / (filename + ".tmp")
 
@@ -461,11 +517,21 @@ async def collect(client, row, running, pending, prewarmer: ThumbnailPrewarmer |
 
         saved.append("/images/" + filename)
 
+    poster = None
+    if saved and saved[0].endswith(".mp4"):
+        # The first frame stands in for the video wherever a still is needed (thumbnails).
+        for still in outputs.get("8", {}).get("images", [])[:1]:
+            response = await client.get(config.COMFY + "/view", params=still)
+            response.raise_for_status()
+            poster = config.OUTPUT / f"{job_id}_poster.png"
+            (config.OUTPUT / f"{job_id}_poster.png.tmp").write_bytes(response.content)
+            (config.OUTPUT / f"{job_id}_poster.png.tmp").replace(poster)
+
     if saved:
         update_job(job_id, "completed", saved)
         if prewarmer is not None and row["user_id"]:
             for image in saved:
-                prewarmer.enqueue(row["user_id"], config.OUTPUT / image.removeprefix("/images/"))
+                prewarmer.enqueue(row["user_id"], poster or config.OUTPUT / image.removeprefix("/images/"))
     elif job_status.get("completed"):
         update_job(job_id, "failed", error="Completed without output images")
 

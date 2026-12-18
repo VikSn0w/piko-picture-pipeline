@@ -1,5 +1,66 @@
 # Changelog
 
+## 2026-12-18 — Nome accanto al logo
+
+- Nella barra in alto il nome è «Piko Picture Pipeline» (Unbounded 500, 15 px) invece di «P³»; sotto i 1100 px resta solo il monogramma, come già su telefono (regola del §8 del design system). Il manifest PWA ha `short_name: "Piko"`. Il login già usava il nome intero. Solo frontend.
+
+## 2026-12-18 — Creatore di personaggi
+
+- **Start from an idea** (tab Personas, per le nuove schede): scrivi una frase e l'assistente (il Qwen3-4B del worker AI) propone nome, età, identity, body, outfit e avoid. Tutto resta modificabile; se i campi hanno già testo chiede conferma prima di sostituirli. Nuovo endpoint `POST /api/assisted/persona-drafts` e nuova operazione `persona` nel worker (`/leases/{id}/persona`). Un'idea che parla di minori è rifiutata prima del modello (filtro a elenco, non esaustivo).
+- **Quattro candidati con il modello a scelta**: tutti e sei i checkpoint, con i loro parametri raccomandati e quattro seed diversi (la scelta viene ricordata). Il candidato che scegli diventa la reference e il suo seed finisce in «Best seeds».
+- Contratto 1.33.0. Il worker AI va aggiornato e riavviato (a coda vuota).
+- Provato in produzione: bozze del Qwen3-4B in circa 5 s per 4 idee nuove (JSON valido ogni volta, ruoli corretti; inventa qualche dettaglio e a volte sceglie un nome strano, per questo i campi restano modificabili) e un gattino cavaliere con Lustify v10 e Z-Image (entrambi usabili come reference). La coerenza del personaggio tra scene diverse non è stata provata.
+
+## 2026-12-18 — Tab «Personas» e personaggi non umani
+
+- **Nuova tab «Personas»**: elenco con miniatura della reference, editor completo (adulto o personaggio), duplica, elimina con conferma, «Use in Create» e gli ultimi render fatti con quella persona. L'editor che stava dentro Create è stato spostato qui: in Create resta il selettore con i pulsanti per inserire i segnaposto e il collegamento «Manage personas».
+- **Personaggi non umani** (`kind: "character"`): animali, mascotte, creature, senza età. Gli adulti restano `kind: "person"` con età minima 18, ora imposta anche da un vincolo nella tabella.
+- **`{outfit}`**: terzo blocco, per ciò che il personaggio indossa sempre. Vale anche nell'Import JSON.
+- **Migrazione**: la tabella `personas` è ricostruita (provata su una copia del database vero: 3 persone intatte). Rollback: backup del database.
+- **Barra in basso su telefono**: con sei voci Queue usciva dallo schermo (il padding di 16 px della versione glass vinceva su quello mobile). Corretto.
+- Contratto 1.32.0. `age` può essere `null` solo per i personaggi.
+- Non ancora fatto: il creatore guidato (idea in una frase, bozza dei blocchi con l'assistente, quattro candidati, scelta della reference).
+
+## 2026-12-17 — Viewer: dettagli dell'immagine
+
+- Aprendo un'immagine, accanto trovi il pannello «Details»: modello, dimensioni, seed, steps, CFG, sampler, clip skip, hires, LoRA con peso, tipo (upscale, revisione, edit), data e tempo, più prompt, negative e (con una persona) la scena scritta. Pulsanti per copiare seed, prompt e negative.
+- Aperto di default; si chiude con un clic e la scelta è ricordata. Su schermi stretti va sotto l'immagine. Solo frontend: nessun cambio di contratto.
+
+## 2026-12-16 — Video: movimento fluido, qualità del file, «Max motion», variazioni
+
+- **Qualità del file:** i video sono ricodificati H.264 con CRF 12 (circa 5 Mbit/s invece di 1,5): il file pesa 3-4 volte di più (circa 4 MB per 4 s) e comprime meno la pelle. Il guadagno visibile non l'ho potuto confermare con un confronto automatico.
+- **Smooth motion (32 fps):** interpolazione RIFE v4.25 (nodo nativo di ComfyUI, file da 21,6 MiB). Attiva di default nell'interfaccia; costa poche decine di secondi.
+- **Max motion:** senza LoRA, 20 passi. Misurato sullo stesso clip: movimento più ampio, ma pelle meno nitida e circa 6 volte più lento (647 s contro 101 s per 4 s). Non è una qualità «superiore»: serve quando il movimento è il problema.
+- **Versioni:** fino a 3 video con seed diversi in un colpo solo.
+- Non fatto: upscale dei fotogrammi con RealESRGAN. Su 81+ fotogrammi a 3072×4608 la RAM non basta in un solo grafo; richiede un lavoro a blocchi.
+- Contratto 1.31.0 (additivo).
+
+## 2026-12-14 — Personas
+
+- **Persona** (pannello in Create): schede di personaggi di fantasia adulti (nome, età ≥ 18, blocchi identità e corpo, «da non scrivere», seed migliori). Nel prompt `{identity}` e `{body}` si espandono lato server; il job salva il prompt espanso e la scena originale. Pulsanti per inserire i segnaposto. Anche nell'Import JSON: `"persona": "<nome o id>"` per job o in testa. Contratto 1.30.0 (additivo).
+- Viewer dei video: mostra il **Movement** usato (con «Copy»), durata, fps, qualità, seed e l'immagine di partenza. Sotto il campo Movement di Animate, tre suggerimenti.
+- L'elenco dei personaggi nell'Import si aggiorna ogni volta che il pannello si apre.
+
+## 2026-12-14 — Animate con Wan 2.2 14B
+
+- Il modello video passa dal 5B al **14B** (due esperti con LoRA a 4 passi): sul caso difficile (corpo in rotazione con una mano sul corpo) il 5B sfaldava il corpo e fondeva la mano nella pelle, il 14B tiene anatomia e pelle per tutti i 5 s. 16 fps; circa 2 minuti per 5 s.
+- Il 5B (e il suo VAE) sono stati cancellati dal nodo GPU. Contratto 1.29.0 (additivo: cambia solo `fps`).
+
+## 2026-12-14 — CyberRealistic Pony ritirato
+
+- Rimosso `cyberpony` (file da 6,5 GB cancellato dal nodo GPU, profilo, lista del web, guida e hash). Lo storico resta leggibile. Contratto 1.28.0 (**non additivo**: il modello ora dà 422).
+
+## 2026-12-14 — Da immagine a video
+
+- **Animate** nel viewer della Gallery: si descrive il movimento, si sceglie durata (2-5 s) e qualità, e dall'immagine nasce un video MP4 (Wan 2.2 TI2V 5B, 24 fps). L'immagine resta; il video è un elemento nuovo con badge, miniatura (primo fotogramma), player nel viewer, stelle, cestino e raccolta «Videos».
+- Spento di default: `PONY_ENABLE_VIDEO=1`. Massimo 2 video in coda per utente. Contratto 1.27.0 (additivo, `API_CONTRACT.md`).
+- Misure su RTX 4090: 3 s a 576×1024 in 75 s, 5 s a 704×1280 in 126 s. Modelli: ~17 GiB in più sul nodo GPU.
+
+## 2026-12-13 — Import da JSON
+
+- Pannello **Import from JSON** in Create: si incolla un testo (o si trascina un file `.json`) con più generazioni, si vede una riga per job con gli errori spiegati (modello sconosciuto, dimensione non valida, LoRA non installata…) e si accodano i job validi in un solo batch. Nessun endpoint nuovo: usa `POST /api/generate/batch`, che rivalida tutto sul server.
+- Formato: una lista di job, oppure `{"seed": "random" | "same", "seed_value": 123, "jobs": [...]}`. `random` (predefinito) dà a ogni job un seed diverso, `same` lo stesso a tutti (per confrontare). Solo `prompt` è obbligatorio; il resto prende i valori raccomandati del modello. Fino a 100 job.
+
 ## 2026-12-13 — Passata di design e accessibilità (audit + polish)
 
 Misurata sul render reale (desktop 1440 px e telefono 390 px, tutte e cinque le pagine), non a occhio.

@@ -1,12 +1,13 @@
 import { Logo } from './Logo'
 import { useContext } from 'react'
-import { Sparkles, Images, Maximize, Pencil, ListOrdered, Cpu } from 'lucide-react'
+import { Sparkles, Images, Maximize, Pencil, ListOrdered, Cpu, Users } from 'lucide-react'
 import type { GPU } from '../types'
 import { AccountSlot } from '../account'
 
 const nav = [
   { id: 'create', title: 'Create', icon: Sparkles },
   { id: 'gallery', title: 'Gallery', icon: Images },
+  { id: 'personas', title: 'Personas', icon: Users },
   { id: 'edit', title: 'Edit', icon: Pencil },
   { id: 'upscale', title: 'Upscale', icon: Maximize },
   { id: 'queue', title: 'Queue', icon: ListOrdered }
@@ -32,7 +33,7 @@ export function TopBar({ page, setPage, activeCount, gpu, connected }: {
     <header className="topbar">
       <div className="brand">
         <Logo/>
-        <span className="brand-name" title="Piko Picture Pipeline">P³</span>
+        <span className="brand-name">Piko Picture Pipeline</span>
       </div>
 
       <nav className="tabs" aria-label="Sections">

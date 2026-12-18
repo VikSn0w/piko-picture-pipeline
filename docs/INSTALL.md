@@ -75,7 +75,6 @@ Un modello si usa solo se tutti i suoi file ci sono. Puoi installarne anche uno 
 | **Pony Diffusion V6 XL** `pony` | `ponyDiffusionV6XL.safetensors` | `checkpoints/` | 6 938 041 050 |
 | **WAI Illustrious v1.70** `wai` | `waiIllustriousSDXL_v170.safetensors` | `checkpoints/` | 6 938 040 682 |
 | **Lustify v9 «Zenith»** `lustify` (SDXL; usato anche per l'upscale con dettaglio) | `lustifyNSFWCheckpoint_zenithV9.safetensors` | `checkpoints/` | 6 938 143 490 |
-| **CyberRealistic Pony v18** `cyberpony` | `CyberRealisticPony_V18.0_F16.safetensors` | `checkpoints/` | 6 938 041 288 |
 | **Upscale 2×/4×** (pagina Upscale, ingrandisci) | `RealESRGAN_x4plus.pth` | `upscale_models/` | 67 040 989 |
 
 Per scegliere: Lustify v10 (12 B) è il più coerente per le persone; Klein è l'unico adatto all'Edit di una foto; i checkpoint SDXL servono anche per l'upscale con dettaglio (i modelli «turbo» non reggono il basso denoise). **Per cominciare bastano i tre file di Lustify v10 più `RealESRGAN_x4plus.pth` (circa 19 GiB).**
@@ -96,7 +95,7 @@ Tutti questi sono pubblici tranne dove indicato. `<base>` = `https://huggingface
 | `qwen_3_8b_fp8mixed.safetensors` | `<base>/Comfy-Org/flux2-klein-9B/resolve/main/split_files/text_encoders/qwen_3_8b_fp8mixed.safetensors` | Ufficiale |
 | `flux2-vae.safetensors` | `<base>/Comfy-Org/flux2-klein-9B/resolve/main/split_files/vae/flux2-vae.safetensors` | Ufficiale |
 | `RealESRGAN_x4plus.pth` | `https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth` | Licenza BSD-3 |
-| Pony V6 XL, WAI Illustrious v1.70, Lustify v9 Zenith, CyberRealistic Pony v18 | Pagina del modello su **civitai.com** | Richiedono un account e un token API. Il file scaricato può avere un nome diverso: **rinominalo** come nella tabella. Verifica l'hash (sotto). |
+| Pony V6 XL, WAI Illustrious v1.70, Lustify v9 Zenith | Pagina del modello su **civitai.com** | Richiedono un account e un token API. Il file scaricato può avere un nome diverso: **rinominalo** come nella tabella. Verifica l'hash (sotto). |
 
 Scarica con ripresa dell'interruzione, direttamente nella cartella giusta:
 
@@ -108,6 +107,23 @@ curl -L -C - -O "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/spl
 ```
 
 > Non scrivere mai un token in un file del progetto, in chat o nello storico della shell. I download pesanti saturano il disco e rallentano le generazioni: falli quando nessuno sta generando.
+
+### Video (facoltativo): da immagine a video
+
+«Animate» usa **Wan 2.2 I2V 14B** (due esperti, alto e basso rumore) con le LoRA a 4 passi: circa 29 GiB in tutto. Senza questi file l'app funziona uguale, senza il pulsante. Fonte: `Comfy-Org/Wan_2.2_ComfyUI_Repackaged` su Hugging Face (cartella `split_files/`, senza token).
+
+| File | Cartella in `ComfyUI/models/` | Dimensione |
+|---|---|---|
+| `wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors` | `diffusion_models/` | 13,3 GiB |
+| `wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors` | `diffusion_models/` | 13,3 GiB |
+| `wan2.2_i2v_lightx2v_4steps_lora_v1_high_noise.safetensors` | `loras/` | 1,1 GiB |
+| `wan2.2_i2v_lightx2v_4steps_lora_v1_low_noise.safetensors` | `loras/` | 1,1 GiB |
+| `umt5_xxl_fp8_e4m3fn_scaled.safetensors` | `text_encoders/` | 6,3 GiB |
+| `wan_2.1_vae.safetensors` | `vae/` | 0,2 GiB |
+
+**Movimento fluido (facoltativo, 32 fps):** un solo file di 21,6 MiB, `rife_v4.25.safetensors`, da `Comfy-Org/Frame-Interpolation` (`frame_interpolation/`, licenza MIT e Apache 2.0), in `ComfyUI/models/frame_interpolation/`. Senza, l'app funziona e l'opzione «Smooth motion» risponde con un errore chiaro.
+
+Poi in `.env` sulla macchina APP: `PONY_ENABLE_VIDEO=1` e riavvia l'app. Serve ComfyUI 0.47 o più recente (nodi `WanImageToVideo`, `KSamplerAdvanced`, `CreateVideo`, `SaveVideo`) e `ffmpeg`. Su una RTX 4090 un video di 5 secondi richiede circa due minuti in Standard o High (16 fotogrammi al secondo, 32 con «Smooth motion»); la qualità «Max» non usa le LoRA e richiede molto di più (vedi `CHANGELOG.md`). Per tutto il tempo la GPU non fa altro. Le LoRA di `loras/` per Wan non compaiono tra quelle scelte dall'utente: sono usate solo da «Animate».
 
 ### Verificare che i file siano quelli giusti
 
@@ -245,3 +261,7 @@ L'immagine di prova: il primo avvio di un modello può impiegare fino a un minut
 | Disco pieno durante un download | Servono circa 110 GiB; libera spazio e riprendi con `curl -C -` |
 
 Licenze da ricordare: FLUX.2 klein è **non commerciale**; SAM 3 ha una licenza propria da accettare; Qwen (Apache-2.0) e Real-ESRGAN (BSD-3) sono liberi; i checkpoint Civitai hanno ciascuno la propria licenza d'uso.
+
+## Modelli su un disco separato (facoltativo)
+
+Se i modelli stanno su un secondo disco (sul nostro nodo GPU: partizione ext4 con etichetta `ai-models`, montata in `/mnt/models`, voce di fstab con `nofail`), basta spostare ogni cartella di `ComfyUI/models/` (`diffusion_models`, `text_encoders`, `checkpoints`, `loras`, `vae`, `upscale_models`, `frame_interpolation`) e `pony-ai-worker/models/` sul disco nuovo, lasciando al posto della cartella un **link simbolico**: nessun percorso nel codice cambia. Prima di cancellare gli originali, confrontali con `rsync -anc` (checksum). Se il disco non è montato all'avvio, i link restano rotti e ComfyUI parte senza modelli: per evitarlo si aggiunge `RequiresMountsFor=/mnt/models` all'unità di `comfyui.service` (richiede root).

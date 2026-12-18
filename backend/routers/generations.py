@@ -8,11 +8,12 @@ from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSock
 
 from backend import state
 from backend.auth import current_user, require_csrf, ws_current_user
-from backend.models import EditRequest, Generation, PromptBatch, RevisionRequest, UpscaleRequest, UpscaleUpload, GalleryUpdate, GalleryBulk
+from backend.models import AnimateRequest, EditRequest, Generation, PromptBatch, RevisionRequest, UpscaleRequest, UpscaleUpload, GalleryUpdate, GalleryBulk
 from backend.services import loras
 from backend.services.tags import collections, parse_tag_list
 from backend.services.corrector import create_revision_job, revision_tree
 from backend.services.uploads import create_upscale_upload
+from backend.services import video
 from backend.services.editing import create_edit_jobs
 from backend.services.gallery import (
     enqueue, snapshot, history, get_source, create_upscale_job,
@@ -93,6 +94,17 @@ async def revise(job_id: UUID, body: RevisionRequest, user: dict = Depends(curre
     return create_revision_job(row, path, body, user["id"])
 
 
+@router.post("/generations/{job_id}/animate", dependencies=[Depends(require_csrf)])
+async def animate(job_id: UUID, body: AnimateRequest, user: dict = Depends(current_user)):
+    """Queue an image-to-video job from a finished still image; the source image is never modified."""
+    if not video.enabled():
+        raise HTTPException(404, "Video generation disabled")
+    if body.smooth and not await video.interpolation_available():
+        raise HTTPException(422, "Smooth motion is not available: the interpolation model is missing on the GPU machine")
+    row, path = get_source(job_id, body.image, user["id"])
+    return video.create_video_job(row, path, body, user["id"])
+
+
 @router.get("/generations/{job_id}/revisions")
 async def revisions(job_id: UUID, user: dict = Depends(current_user)):
     return revision_tree(str(job_id), user["id"])
@@ -100,7 +112,7 @@ async def revisions(job_id: UUID, user: dict = Depends(current_user)):
 
 @router.post("/generations/{job_id}/gallery", dependencies=[Depends(require_csrf)])
 async def update_gallery(job_id: UUID, body: GalleryUpdate, user: dict = Depends(current_user)):
-    row, path = get_source(job_id, body.image, user["id"])
+    row, path = get_source(job_id, body.image, user["id"], still=False)
     apply_gallery_update(job_id, body.image, body.rating, body.note, body.hidden, body.delete, path)
     return {"ok": True, "deleted": body.delete}
 
@@ -113,7 +125,7 @@ async def update_gallery_bulk(body: GalleryBulk, user: dict = Depends(current_us
     for ref in body.items:
         entry = {"job_id": str(ref.job_id), "image": ref.image}
         try:
-            _row, path = get_source(ref.job_id, ref.image, user["id"])
+            _row, path = get_source(ref.job_id, ref.image, user["id"], still=False)
             apply_gallery_update(ref.job_id, ref.image, None, None,
                                  {"hide": True, "show": False}.get(body.action), body.action == "delete", path)
             done.append(entry)

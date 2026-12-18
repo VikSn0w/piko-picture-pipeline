@@ -142,3 +142,39 @@ def test_health_reports_the_stage_of_a_running_lease():
     assert server._run_leased(UUID(lease), run) == "done"
     assert seen == ["loading", "running"]
     assert client.get("/health").json()["stage"] is None and client.get("/health").json()["busy"] is False
+
+
+PERSONA_BODY = {'idea': 'un gattino cavaliere con armatura', 'kind': 'character'}
+PERSONA_CHARACTER = ('{"name": "Kitty", "age": null, "identity": "a cream kitten", "body": "tiny", '
+                     '"outfit": "silver armour", "avoid": "no helmet"}')
+PERSONA_PERSON = ('{"name": "Maelle", "age": 44, "identity": "Maelle, a clearly adult 44-year-old woman", '
+                  '"body": "broad shoulders", "outfit": "", "avoid": ""}')
+
+
+def test_persona_draft_returns_the_validated_sheet(monkeypatch):
+    seen = []
+    monkeypatch.setattr(server, 'generate_persona', lambda req: seen.append(req) or PERSONA_CHARACTER, raising=False)
+    client = TestClient(server.app)
+    lease = client.post('/leases').json()['id']
+    response = client.post(f'/leases/{lease}/persona', json=PERSONA_BODY)
+    assert response.status_code == 200, response.text
+    assert response.json()['name'] == 'Kitty' and response.json()['age'] is None and seen[0].kind == 'character'
+    assert client.post(f'/leases/{lease}/persona', json=PERSONA_BODY).status_code == 409  # lease is single-use
+
+
+def test_persona_draft_rejects_an_age_that_does_not_match_the_kind(monkeypatch):
+    client = TestClient(server.app)
+    for kind, text in (('person', PERSONA_CHARACTER), ('character', PERSONA_PERSON)):
+        monkeypatch.setattr(server, 'generate_persona', lambda req, text=text: text, raising=False)
+        lease = client.post('/leases').json()['id']
+        assert client.post(f'/leases/{lease}/persona', json={**PERSONA_BODY, 'kind': kind}).status_code == 502
+
+
+def test_persona_draft_never_accepts_a_minor_age_or_invalid_json(monkeypatch):
+    client = TestClient(server.app)
+    for text in (PERSONA_PERSON.replace('44', '17'), 'not json', '{"name": "x"}'):
+        monkeypatch.setattr(server, 'generate_persona', lambda req, text=text: text, raising=False)
+        lease = client.post('/leases').json()['id']
+        assert client.post(f'/leases/{lease}/persona', json={**PERSONA_BODY, 'kind': 'person'}).status_code == 502
+    lease = client.post('/leases').json()['id']
+    assert client.post(f'/leases/{lease}/persona', json={**PERSONA_BODY, 'extra': 1}).status_code == 422

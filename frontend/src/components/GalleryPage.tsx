@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Maximize, Maximize2, Pencil, UserRound, Wand2, Download, ImageOff, CheckSquare, Search, X, RotateCcw, ImagePlus, Star, Trash2 } from 'lucide-react'
+import { Play, Maximize, Maximize2, Pencil, UserRound, Wand2, Download, ImageOff, CheckSquare, Search, X, RotateCcw, ImagePlus, Star, Trash2 } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import type { Job } from '../types'
 import { formatTime } from '../types'
@@ -136,6 +136,7 @@ export function GalleryPage({
           {meta?.hidden && <span className="flag">Hidden</span>}
           {job.kind === 'upscale' && <span className="flag">Upscale {job.scale}×</span>}
           {job.settings.edit && <span className="flag">Edit</span>}
+          {job.kind === 'video' && <span className="flag"><Play size={11} fill="currentColor"/>{job.settings.seconds ? `${job.settings.seconds} s` : 'Video'}</span>}
           {(job.kind === 'inpaint' || job.kind === 'img2img') && <span className="flag">{job.kind === 'inpaint' ? (job.settings.detail_boxes ? 'Detail' : 'Inpaint') : 'Img2img'}</span>}
           {!!meta?.rating && <span className="flag rating"><Star size={11} fill="currentColor"/>{meta.rating}</span>}
         </div>
@@ -150,6 +151,7 @@ export function GalleryPage({
               {job.duration_seconds != null && ` · ${formatTime(job.duration_seconds)}`}
             </small>
             <div className="card-actions">
+              {job.kind === 'video' ? null : <>
               {job.kind !== 'upscale' && !job.settings.edit && (
                 <button className="icon" title="Reuse settings" aria-label="Reuse settings" onClick={() => onReuseSettings(job)}>
                   <RotateCcw size={15}/>
@@ -178,6 +180,7 @@ export function GalleryPage({
                   <Wand2 size={14}/><span className="num">2+</span>
                 </button>
               )}
+              </>}
               <a className="secondary icon" href={image} download title="Download" aria-label="Download"><Download size={15}/></a>
             </div>
           </div>

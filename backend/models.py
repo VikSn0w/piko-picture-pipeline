@@ -3,11 +3,11 @@
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 
 # Checkpoints: keep in sync with config.MODELS and model_profiles.PROFILES (a test enforces it).
-ModelId = Literal["pony", "wai", "zimage", "lustify", "cyberpony", "lustify10", "klein"]
+ModelId = Literal["pony", "wai", "zimage", "lustify", "lustify10", "klein"]
 
 
 MAX_LORAS = 4
@@ -63,6 +63,9 @@ class Generation(BaseModel):
     # After the image is done and the GPU is free, repaint the face with a detail pass (services/autofix.py). One pass per
     # image, never a loop; the result is a separate image in the Gallery. Costs extra GPU time, hence an opt-in switch.
     autofix: bool = False
+    # A saved persona (POST /api/personas) of the caller: `{identity}` and `{body}` in the prompt are replaced by its
+    # text blocks when the job is queued; the stored prompt is the expanded one (services/personas.py).
+    persona: UUID | None = None
 
     @model_validator(mode="after")
     def check_edit(self):
@@ -98,6 +101,53 @@ class RecipeIn(BaseModel):
 
     name: str = Field(min_length=1, max_length=60)
     settings: dict = Field(default_factory=dict)
+
+
+class AnimateRequest(BaseModel):
+    """Turn a still image of the Gallery into a short video (image to video)."""
+    model_config = ConfigDict(extra="forbid")
+
+    image: str = Field(max_length=300)
+    prompt: str | None = Field(default=None, min_length=1, max_length=1000)  # the motion; default: gentle natural motion
+    seconds: int = Field(default=5, ge=2, le=5)
+    # standard / high: about 0.6 or 0.9 megapixels per frame, fast (4-step LoRAs). max: the size of high, without the
+    # LoRAs (20 steps, CFG 3.5): wider movement (measured: not sharper skin than high), about six times slower.
+    quality: Literal["standard", "high", "max"] = "standard"
+    smooth: bool = False  # interpolate to twice the frames (16 -> 32 fps) with RIFE; needs its model file on the GPU node
+    variations: int = Field(default=1, ge=1, le=3)  # separate jobs with their own seeds
+    seed: int | None = Field(default=None, ge=0, le=2147483647)  # first seed; the next ones count up
+
+
+class PersonaIn(BaseModel):
+    """A fictional adult character kept as text blocks, reused in prompts through `{identity}` and `{body}`."""
+    model_config = ConfigDict(extra="forbid")
+
+    name: str = Field(min_length=1, max_length=60)
+    # 'person': a fictional adult (age 18 or more, required). 'character': a non-human one (animal, mascot, creature):
+    # no age. The server cannot tell what a free text describes: the form and the assistant keep characters non-human.
+    kind: Literal["person", "character"] = "person"
+    age: int | None = Field(default=None, ge=18, le=120)
+    identity: str = Field(default="", max_length=3000)  # face, hair, eyes, marks, jewellery, make-up
+    body: str = Field(default="", max_length=3000)  # build and details, kept apart: it changes more often
+    outfit: str = Field(default="", max_length=3000)  # what is always worn (armour, bow...): `{outfit}`
+    avoid: str = Field(default="", max_length=1000)  # things never to write (a note for the author, not a filter)
+    reference_id: UUID | None = None  # an approved stored reference image of the caller
+    seeds: list[int] = Field(default_factory=list, max_length=20)  # seeds of the best renders
+
+    @field_validator("seeds")
+    @classmethod
+    def seeds_in_range(cls, value: list[int]) -> list[int]:
+        if any(s < 0 or s > 2147483647 for s in value):
+            raise ValueError("seeds must be between 0 and 2147483647")
+        return value
+
+    @model_validator(mode="after")
+    def age_matches_kind(self):
+        if self.kind == "person" and self.age is None:
+            raise ValueError("a person needs an age of 18 or more")
+        if self.kind == "character":
+            self.age = None
+        return self
 
 
 class PromptBatch(BaseModel):

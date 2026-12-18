@@ -51,8 +51,6 @@ Sources (2026-12-09):
   CFG 2.5-4.5, understands tags and sentences; a hires pass (1.4-1.5x, denoise
   ~0.4) is part of how it was tuned. v10 "Krea 2" is a different architecture
   (12-26 GB files) and is not wired.
-- CyberRealistic Pony V18.0 (Pony V6 base): score_9, score_8_up, score_7_up
-  prefix, DPM++ SDE Karras, 30+ steps, CFG 5, clip skip 2 (config.CLIP_SKIP_DEFAULT).
 - Lustify v10 (Krea 2 Turbo finetune, 12B DiT, Qwen3-VL 4B encoder): the
   official Krea 2 Turbo recipe: 8 steps, CFG 1, euler / simple, negative
   zeroed, 1024-2048 px per side (hence its own resolutions). Written as
@@ -130,13 +128,6 @@ PROFILES: dict[str, Profile] = {
         safe_negative="nsfw",
         sampler="dpmpp_2m_sde", scheduler="karras", steps=30, cfg=3.5,
         natural=True,
-    ),
-    "cyberpony": Profile(
-        prefix="score_9, score_8_up, score_7_up",
-        suffix="",
-        safe_suffix="rating_safe",
-        negative="",
-        sampler="dpmpp_sde", scheduler="karras", steps=30, cfg=5.0,
     ),
     "lustify10": Profile(
         prefix="",
@@ -297,7 +288,7 @@ def _positive(model: str, draft: dict, safe: bool, **override: list[str]) -> str
     body += _clean([draft["medium"]] if draft.get("medium") else [], seen, safe)
     if not body:
         raise ValueError("Draft has no content once control tags are removed")
-    extra = [PONY_SOURCE[draft["style"]]] if model in ("pony", "cyberpony") and draft["style"] in PONY_SOURCE else []
+    extra = [PONY_SOURCE[draft["style"]]] if model == "pony" and draft["style"] in PONY_SOURCE else []
     people = people_words if profile.natural else people_tags
     parts = (profile.prefix, *people(draft["female"], draft["male"]), *body, *extra, profile.suffix, profile.safe_suffix if safe else "")
     return ", ".join(p for p in parts if p)

@@ -212,6 +212,40 @@ def init_schema():
             )
         """)
 
+        # Personas: saved characters (identity, body and outfit text blocks) per user. `kind` 'person' is a fictional adult
+        # (age 18 or more, enforced here too); 'character' is a non-human one (animal, mascot, creature) and has no age.
+        # Rollback of the 2026-12-18 change: restore the database backup (a plain DROP COLUMN would lose the characters).
+        def personas_table(name: str) -> str:
+            return f"""
+                CREATE TABLE IF NOT EXISTS {name} (
+                    id TEXT PRIMARY KEY,
+                    user_id TEXT NOT NULL,
+                    name TEXT NOT NULL,
+                    age INTEGER,
+                    kind TEXT NOT NULL DEFAULT 'person' CHECK (kind IN ('person', 'character')),
+                    identity TEXT NOT NULL DEFAULT '',
+                    body TEXT NOT NULL DEFAULT '',
+                    outfit TEXT NOT NULL DEFAULT '',
+                    avoid TEXT NOT NULL DEFAULT '',
+                    reference_id TEXT,
+                    seeds TEXT NOT NULL DEFAULT '[]',
+                    created REAL NOT NULL,
+                    updated REAL NOT NULL,
+                    UNIQUE(user_id, name),
+                    CHECK (kind = 'character' OR (age IS NOT NULL AND age >= 18))
+                )
+            """
+        if not _columns(db, "personas"):
+            db.execute(personas_table("personas"))
+        elif "kind" not in _columns(db, "personas"):  # table of the first version: age was NOT NULL, no kind/outfit
+            db.execute(personas_table("personas_new"))
+            db.execute("""
+                INSERT INTO personas_new (id, user_id, name, age, kind, identity, body, outfit, avoid, reference_id, seeds, created, updated)
+                SELECT id, user_id, name, age, 'person', identity, body, '', avoid, reference_id, seeds, created, updated FROM personas
+            """)
+            db.execute("DROP TABLE personas")
+            db.execute("ALTER TABLE personas_new RENAME TO personas")
+
         # Trash: when an image was deleted (the file waits in config.TRASH). Rollback: harmless to leave.
         if "deleted_at" not in _columns(db, "image_gallery"):
             db.execute("ALTER TABLE image_gallery ADD COLUMN deleted_at REAL")

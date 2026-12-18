@@ -61,14 +61,13 @@ MODELS = {
     # Not an SDXL checkpoint: a diffusion model file (models/diffusion_models) plus the two files below.
     "zimage": "z_image_turbo_bf16.safetensors",
     "lustify": "lustifyNSFWCheckpoint_zenithV9.safetensors",  # SDXL; v10 "Krea 2" is another architecture
-    "cyberpony": "CyberRealisticPony_V18.0_F16.safetensors",
     # Krea 2 Turbo finetune (12B DiT): diffusion model file plus the Qwen3-VL text encoder and VAE below.
     "lustify10": "lustify-v10-krea-turbo-int8_convrot.safetensors",
     # FLUX.2 [klein] 9B (black-forest-labs, non-commercial licence): 9B DiT, Qwen3-8B encoder, Flux 2 VAE.
     "klein": "flux-2-klein-9b.safetensors",
 }
 # Clip skip applied when a job does not choose one (the model card asks for 2).
-CLIP_SKIP_DEFAULT = {"cyberpony": 2}
+CLIP_SKIP_DEFAULT: dict[str, int] = {}  # no current checkpoint needs a non-default clip skip; a job can still ask for one
 ZIMAGE_TEXT_ENCODER = "qwen_3_4b.safetensors"  # models/text_encoders
 ZIMAGE_VAE = "ae.safetensors"  # models/vae
 # Models loaded as diffusion model + text encoder + VAE instead of one checkpoint. `shift` adds a

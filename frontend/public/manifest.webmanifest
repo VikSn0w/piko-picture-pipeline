@@ -1,6 +1,6 @@
 {
   "name": "Piko Picture Pipeline",
-  "short_name": "P³",
+  "short_name": "Piko",
   "description": "A private AI image studio that runs on your own GPU.",
   "start_url": "/",
   "display": "standalone",

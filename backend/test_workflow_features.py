@@ -28,11 +28,13 @@ def test_loras_chain_through_model_and_clip_before_the_encoders():
     refs_exist(g)
 
 
-def test_clip_skip_default_per_model_and_override():
-    cyber = comfyui.workflow(Generation(model="cyberpony", prompt="x", seed=1))
+def test_clip_skip_default_per_model_and_override(monkeypatch):
+    from backend import config
+    monkeypatch.setitem(config.CLIP_SKIP_DEFAULT, "wai", 2)  # no current checkpoint has a default; the mechanism stays
+    cyber = comfyui.workflow(Generation(model="wai", prompt="x", seed=1))
     assert cyber["19"]["inputs"] == {"clip": ["1", 1], "stop_at_clip_layer": -2}
     assert cyber["2"]["inputs"]["clip"] == ["19", 0]
-    assert "19" not in comfyui.workflow(Generation(model="cyberpony", prompt="x", seed=1, clip_skip=1))
+    assert "19" not in comfyui.workflow(Generation(model="wai", prompt="x", seed=1, clip_skip=1))
     assert "19" not in comfyui.workflow(Generation(model="pony", prompt="x", seed=1))  # Pony keeps its old behaviour
     forced = comfyui.workflow(Generation(model="pony", prompt="x", seed=1, clip_skip=2, loras=[LoraUse(name="a.safetensors")]))
     assert forced["19"]["inputs"]["clip"] == ["30", 1]  # after the LoRAs
@@ -64,8 +66,8 @@ def test_zimage_loras_sit_before_the_sampling_shift():
 
 
 def test_revisions_inherit_loras_and_clip_skip_from_the_source_settings():
-    s = {"model": "cyberpony", "prompt": "x", "negative": "", "seed": 1, "steps": 30, "cfg": 5, "sampler": "dpmpp_sde",
-         "scheduler": "karras", "denoise": 0.5, "loras": [{"name": "a.safetensors", "weight": 0.6}], "clip_skip": None}
+    s = {"model": "wai", "prompt": "x", "negative": "", "seed": 1, "steps": 30, "cfg": 5, "sampler": "dpmpp_sde",
+         "scheduler": "karras", "denoise": 0.5, "loras": [{"name": "a.safetensors", "weight": 0.6}], "clip_skip": 2}
     for mask in (None, "m.png"):
         g = comfyui.revision_workflow(s, "src.png", mask)
         assert g["30"]["inputs"]["lora_name"] == "a.safetensors" and g["19"]["inputs"]["clip"] == ["30", 1]
@@ -175,7 +177,7 @@ def test_bulk_gallery_validation_auth_and_ownership(client):
     assert other["done"] == [] and other["failed"][0]["error"] == "Image not found"  # someone else's id looks missing
 
 
-def test_batch_progress_exists_only_while_the_batch_has_jobs_left():
+def test_batch_progress_exists_only_while_the_batch_has_jobs_left(client):  # `client`: a throwaway database, never the real one
     import json
     import time
     from uuid import uuid4

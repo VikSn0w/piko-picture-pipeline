@@ -11,8 +11,6 @@ export const CHECKPOINTS = [
     params: { steps: 8, cfg: 1, sampler: 'euler', scheduler: 'simple' } },
   { id: 'lustify', name: 'Lustify ZENITH v9', short: 'Lustify',
     params: { steps: 30, cfg: 3.5, sampler: 'dpmpp_2m_sde', scheduler: 'karras' } },
-  { id: 'cyberpony', name: 'CyberRealistic Pony v18', short: 'CyberPony',
-    params: { steps: 30, cfg: 5, sampler: 'dpmpp_sde', scheduler: 'karras' } },
   { id: 'lustify10', name: 'Lustify v10 (Krea 2)', short: 'Lustify 10',
     params: { steps: 8, cfg: 1, sampler: 'euler', scheduler: 'simple' } },
   { id: 'klein', name: 'FLUX.2 klein 9B', short: 'Klein 9B',
@@ -27,6 +25,8 @@ export const isCheckpointId = (value: string): value is CheckpointId => CHECKPOI
  * and the stand-alone upscaler. */
 const REMOVED: Record<string, { name: string; short: string }> = {
   upscale: { name: 'Upscaler (RealESRGAN)', short: 'Upscale' },
+  wan22: { name: 'Wan 2.2 14B (video)', short: 'Wan 2.2' },
+  cyberpony: { name: 'CyberRealistic Pony v18 (removed)', short: 'CyberPony' },
   realvis: { name: 'RealVisXL V5.0 (removed)', short: 'RealVis XL' },
   juggernaut: { name: 'Juggernaut XL v9 (removed)', short: 'Juggernaut XL' },
 }

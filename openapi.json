@@ -909,6 +909,87 @@
         }
       }
     },
+    "/api/generations/{job_id}/animate": {
+      "post": {
+        "summary": "Animate",
+        "description": "Queue an image-to-video job from a finished still image; the source image is never modified.",
+        "operationId": "animate_api_generations__job_id__animate_post",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Job Id"
+            }
+          },
+          {
+            "name": "pony_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pony Csrf"
+            }
+          },
+          {
+            "name": "pony_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pony Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnimateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/generations/{job_id}/revisions": {
       "get": {
         "summary": "Revisions",
@@ -1297,6 +1378,93 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/assisted/persona-drafts": {
+      "post": {
+        "summary": "Draft Persona",
+        "description": "Blocks (name, age, identity, body, outfit, avoid) for a persona from a short idea. Nothing is saved.",
+        "operationId": "draft_persona_api_assisted_persona_drafts_post",
+        "parameters": [
+          {
+            "name": "pony_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pony Csrf"
+            }
+          },
+          {
+            "name": "pony_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pony Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonaIdea"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonaDraft"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Browser CSRF validation failed"
+          },
+          "404": {
+            "description": "Feature disabled, or resource not found"
+          },
+          "409": {
+            "description": "GPU or worker busy"
+          },
+          "502": {
+            "description": "Invalid upstream response"
+          },
+          "503": {
+            "description": "Worker unavailable"
+          },
+          "504": {
+            "description": "Upstream timeout"
+          },
+          "422": {
+            "description": "The idea describes a minor"
           }
         }
       }
@@ -2391,6 +2559,266 @@
         }
       }
     },
+    "/api/personas": {
+      "get": {
+        "summary": "My Personas",
+        "operationId": "my_personas_api_personas_get",
+        "parameters": [
+          {
+            "name": "pony_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pony Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create Persona",
+        "operationId": "create_persona_api_personas_post",
+        "parameters": [
+          {
+            "name": "pony_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pony Csrf"
+            }
+          },
+          {
+            "name": "pony_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pony Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonaIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/personas/{persona_id}": {
+      "put": {
+        "summary": "Update Persona",
+        "operationId": "update_persona_api_personas__persona_id__put",
+        "parameters": [
+          {
+            "name": "persona_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Persona Id"
+            }
+          },
+          {
+            "name": "pony_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pony Csrf"
+            }
+          },
+          {
+            "name": "pony_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pony Session"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonaIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete Persona",
+        "operationId": "delete_persona_api_personas__persona_id__delete",
+        "parameters": [
+          {
+            "name": "persona_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Persona Id"
+            }
+          },
+          {
+            "name": "pony_csrf",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pony Csrf"
+            }
+          },
+          {
+            "name": "pony_session",
+            "in": "cookie",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pony Session"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/images/{filename}": {
       "get": {
         "summary": "Serve Image",
@@ -3242,6 +3670,77 @@
   },
   "components": {
     "schemas": {
+      "AnimateRequest": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "maxLength": 300,
+            "title": "Image"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "seconds": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 2.0,
+            "title": "Seconds",
+            "default": 5
+          },
+          "quality": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "high",
+              "max"
+            ],
+            "title": "Quality",
+            "default": "standard"
+          },
+          "smooth": {
+            "type": "boolean",
+            "title": "Smooth",
+            "default": false
+          },
+          "variations": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 1.0,
+            "title": "Variations",
+            "default": 1
+          },
+          "seed": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 2147483647.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "image"
+        ],
+        "title": "AnimateRequest",
+        "description": "Turn a still image of the Gallery into a short video (image to video)."
+      },
       "AssistedCapabilities": {
         "properties": {
           "schema_version": {
@@ -3263,6 +3762,16 @@
             "$ref": "#/components/schemas/FeatureCapability"
           },
           "auto_fix": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeatureCapability"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "video": {
             "anyOf": [
               {
                 "$ref": "#/components/schemas/FeatureCapability"
@@ -3304,6 +3813,7 @@
                   "propose",
                   "evaluate",
                   "refine",
+                  "persona",
                   "segment"
                 ]
               },
@@ -3666,7 +4176,6 @@
               "wai",
               "zimage",
               "lustify",
-              "cyberpony",
               "lustify10",
               "klein"
             ],
@@ -3825,6 +4334,18 @@
             "type": "boolean",
             "title": "Autofix",
             "default": false
+          },
+          "persona": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Persona"
           }
         },
         "type": "object",
@@ -4051,6 +4572,170 @@
         ],
         "title": "PasswordChangeBody"
       },
+      "PersonaDraft": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 18.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "identity": {
+            "type": "string",
+            "maxLength": 1500,
+            "title": "Identity"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Body"
+          },
+          "outfit": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Outfit"
+          },
+          "avoid": {
+            "type": "string",
+            "maxLength": 400,
+            "title": "Avoid"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "age",
+          "identity",
+          "body",
+          "outfit",
+          "avoid"
+        ],
+        "title": "PersonaDraft",
+        "description": "The blocks of a persona written by the language model: a starting point, never saved by itself."
+      },
+      "PersonaIdea": {
+        "properties": {
+          "idea": {
+            "type": "string",
+            "maxLength": 600,
+            "minLength": 1,
+            "title": "Idea"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "person",
+              "character"
+            ],
+            "title": "Kind"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "idea",
+          "kind"
+        ],
+        "title": "PersonaIdea",
+        "description": "A short idea for a character (Italian or English) and what kind of character it is."
+      },
+      "PersonaIn": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "person",
+              "character"
+            ],
+            "title": "Kind",
+            "default": "person"
+          },
+          "age": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 120.0,
+                "minimum": 18.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age"
+          },
+          "identity": {
+            "type": "string",
+            "maxLength": 3000,
+            "title": "Identity",
+            "default": ""
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 3000,
+            "title": "Body",
+            "default": ""
+          },
+          "outfit": {
+            "type": "string",
+            "maxLength": 3000,
+            "title": "Outfit",
+            "default": ""
+          },
+          "avoid": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Avoid",
+            "default": ""
+          },
+          "reference_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference Id"
+          },
+          "seeds": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Seeds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "PersonaIn",
+        "description": "A fictional adult character kept as text blocks, reused in prompts through `{identity}` and `{body}`."
+      },
       "PromptBatch": {
         "properties": {
           "jobs": {
@@ -4084,7 +4769,6 @@
               "wai",
               "zimage",
               "lustify",
-              "cyberpony",
               "lustify10",
               "klein"
             ],
@@ -4236,7 +4920,6 @@
               "wai",
               "zimage",
               "lustify",
-              "cyberpony",
               "lustify10",
               "klein"
             ],

@@ -41,7 +41,7 @@
 .gpu-popover .meter-label { display: flex; justify-content: space-between; margin-bottom: 6px; color: var(--text-3); font-size: 12px; font-variant-numeric: tabular-nums; }
 
 .page { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.page-gallery, .page-queue, .page-upscale, .page-edit { padding: 24px 28px 56px; }
+.page-gallery, .page-queue, .page-upscale, .page-edit, .page-personas { padding: 24px 28px 56px; }
 .studio-notice { margin: 0 28px 0; padding: 10px 14px; border-radius: var(--r-2); background: var(--accent-soft); color: var(--accent); font-size: 13px; }
 .page-gallery > .error, .page-queue > .error { margin-bottom: 12px; }
 
@@ -60,7 +60,7 @@
 .activity-row.batch progress::-moz-progress-bar { background: var(--ok); }
 
 @media (max-width: 900px) {
-  .page-gallery, .page-queue, .page-upscale, .page-edit { padding: 16px 14px 40px; }
+  .page-gallery, .page-queue, .page-upscale, .page-edit, .page-personas { padding: 16px 14px 40px; }
   .activity-row { grid-template-columns: 1fr auto; padding: 10px 14px; }
   .activity-row progress { grid-column: 1 / -1; order: 3; }
   .activity-meta { display: none; }

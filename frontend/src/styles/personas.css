@@ -1,0 +1,40 @@
+/* Personas page: the list on the left, the editor on the right */
+.personas-page { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); gap: 40px; max-width: 1200px; align-items: start; }
+.personas-page h2 { margin-bottom: 8px; font-size: 16px; font-weight: 600; }
+.personas-head { display: grid; gap: 10px; margin-bottom: 12px; }
+.personas-head h2 { margin: 0; }
+.persona-cards { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.persona-card { width: 100%; display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 12px; height: auto; padding: 6px; text-align: left; background: var(--surface); border-radius: var(--r-3); }
+.persona-card.selected { box-shadow: inset 0 0 0 2px var(--accent); }
+.persona-card img, .persona-card .thumb-missing { width: 48px; height: 48px; border-radius: var(--r-2); object-fit: cover; }
+.persona-card-text { display: grid; gap: 1px; min-width: 0; }
+.persona-card-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.persona-card-text small { color: var(--text-3); font-size: 12px; }
+.persona-editor { display: grid; gap: 16px; min-width: 0; }
+.persona-editor .persona-form { max-width: 640px; }
+.persona-editor .persona-form label { display: grid; gap: 6px; }
+.persona-editor .segmented label { display: block; }
+.persona-reference { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.persona-reference legend { padding: 0; margin-bottom: 6px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+.persona-reference-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.reference-choice { display: inline-flex; align-items: center; justify-content: center; gap: 4px; width: 72px; height: 96px; padding: 0; overflow: hidden; border-radius: var(--r-2); font-size: 12px; }
+.reference-choice img { width: 100%; height: 100%; object-fit: cover; }
+.reference-choice.selected { box-shadow: 0 0 0 2px var(--accent); }
+.persona-renders h3 { margin-bottom: 8px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.persona-renders ul { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.persona-renders .job-thumb { width: 88px; height: 120px; padding: 0; cursor: pointer; }
+.persona-new { justify-self: start; }
+@media (max-width: 900px) { .personas-page { grid-template-columns: minmax(0, 1fr); gap: 28px; } }
+
+.persona-idea { display: grid; gap: 8px; padding: 12px; border-radius: var(--r-3); background: var(--surface); }
+.persona-idea textarea { width: 100%; }
+.persona-candidates { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.persona-candidates legend { padding: 0; margin-bottom: 6px; font-size: 12px; font-weight: 500; color: var(--text-2); }
+.persona-candidates-controls { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.persona-candidates-controls label { display: grid; gap: 6px; min-width: 200px; }
+.candidate-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.candidate { display: grid; place-items: center; width: 100%; height: auto; aspect-ratio: 2 / 3; padding: 0; overflow: hidden; position: relative; border-radius: var(--r-2); background: var(--field); color: var(--text-3); font-size: 12px; }
+.candidate img { width: 100%; height: 100%; object-fit: cover; }
+.candidate small { position: absolute; left: 6px; bottom: 6px; padding: 1px 8px; border-radius: 999px; background: oklch(0.1 0 0 / 0.65); color: #fff; }
+button.candidate:hover:not(:disabled) { box-shadow: 0 0 0 2px var(--accent); }
+@media (max-width: 650px) { .candidate-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

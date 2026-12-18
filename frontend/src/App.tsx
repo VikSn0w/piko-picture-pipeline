@@ -13,9 +13,11 @@ import { CreatePage } from './components/CreatePage'
 import { GalleryPage } from './components/GalleryPage'
 import { QueuePage } from './components/QueuePage'
 import { UpscalePage } from './components/UpscalePage'
+import { PersonasPage } from './components/PersonasPage'
 import { EditPage } from './components/EditPage'
 import { useDelayedFlag } from './hooks/useDelayedFlag'
 import { useAutoFix } from './services/autofix'
+import type { ImportJob } from './services/importJobs'
 import { ImageViewer } from './components/ImageViewer'
 import { bulkList, type BulkAction } from './services/galleryBulk'
 import { loadSeedMode, randomSeed, saveSeedMode, type SeedMode } from './services/seedMode'
@@ -117,7 +119,7 @@ export default function App() {
 
   /** Takes the settings of an old job into Create; a removed checkpoint is replaced by the default one. */
   function adoptSettings(next: Settings, notice?: string) {
-    const { settings: usable, from } = reusableSettings(next)
+    const { settings: usable, from } = reusableSettings(next.persona && next.scene ? { ...next, prompt: next.scene } : next)
     setSettings(usable)
     if (from) setNotice(`${from} was removed: switched to ${checkpointShort(usable.model)} with its recommended parameters.`)
     else if (notice) setNotice(notice)
@@ -195,6 +197,21 @@ export default function App() {
       setError(apiErrorMessage(e, e instanceof Error ? e.message : 'Could not use this image as a character.'))
     } finally {
       setImageBusy(false)
+    }
+  }
+
+  /** Jobs read from a JSON text (Import panel): one batch, each job with its own settings. */
+  async function importJobs(jobs: ImportJob[]) {
+    setError('')
+    try {
+      await api('generate/batch', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ jobs: jobs.map(job => ({ ...job, ...(autofix.active ? { autofix: true } : {}) })) }),
+      })
+      setNotice(`${jobs.length} jobs queued from the import`)
+    } catch (e) {
+      setError(apiErrorMessage(e, 'Could not queue the import.'))
+      throw e
     }
   }
 
@@ -406,7 +423,8 @@ export default function App() {
             prompts={prompts} error={error} generate={generate}
             reference={reference} denoise={denoise} setDenoise={setDenoise}
             onPickReference={file => void adoptReference(file)} onClearReference={clearReference}
-            onSelectReference={next => { setReference(next); setQueueMode(false) }} onCompare={models => void compareModels(models)}
+            onSelectReference={next => { setReference(next); setQueueMode(false) }} onCompare={models => void compareModels(models)} onImport={importJobs}
+            onManagePersonas={() => setPage('personas')}
           />
         )}
 
@@ -429,6 +447,11 @@ export default function App() {
               setPage('create')
             }}
           />
+        )}
+
+        {page === 'personas' && (
+          <PersonasPage jobs={jobs} onOpenViewer={openViewer} onNotice={setNotice}
+            onUse={persona => { change('persona', persona.id); setPage('create') }}/>
         )}
 
         {page === 'edit' && <EditPage jobs={jobs} photo={editPhoto} onPhoto={setEditPhoto} onOpenViewer={openViewer} onNotice={setNotice} />}

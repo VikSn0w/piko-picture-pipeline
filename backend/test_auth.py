@@ -38,6 +38,7 @@ def test_assisted_capabilities_report_configuration_without_contacting_workers(c
         "image_masker": {"enabled": False, "api_version": 1, "maturity": "preview"},
         "prompt_refiner": {"enabled": False, "api_version": 1, "maturity": "preview"},
         "auto_fix": {"enabled": False, "api_version": 1, "maturity": "preview"},
+        "video": {"enabled": False, "api_version": 1, "maturity": "preview"},
     }
     client.cookies.clear()
     assert client.get(path).status_code == 401

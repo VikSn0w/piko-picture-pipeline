@@ -770,3 +770,65 @@ L'import non esegue il lifespan né apre SQLite; avviare l'app è un'operazione 
   `GET /api/assisted/capabilities` ha il campo nuovo `auto_fix: {enabled, api_version, maturity}` (assente = non disponibile):
   mostrare l'interruttore solo se `enabled`. Interruttore lato server: `PONY_DISABLE_AUTOFIX=1`. Gli stati dei run sono nella
   tabella `autofix_runs` (nessun endpoint). Un client che non invia `autofix` non nota nulla.
+- **1.27.0** (2026-12-14, additiva): *Image → video* (Wan 2.2 TI2V 5B). `POST /api/generations/{job_id}/animate`
+  `{image, prompt?, seconds?: 2-5 (5), quality?: "standard"|"high" ("standard"), seed?}` → `{id, seed, width, height, frames}`
+  (sessione + CSRF; 404 se disattivato o non del chiamante, 422 se `image` è già un video, 429 con più di 2 video attivi per utente).
+  `image` deve essere un'immagine ferma della Gallery; l'originale non si tocca. Il job ha `kind: "video"`, `parent_job_id` =
+  l'immagine di partenza, `settings.{seconds, fps: 24, frames, quality, width, height}` (lati multipli di 32, a circa 0,6 o 0,9
+  megapixel) e il tag `type:video`. Quando è `completed`, `images` contiene **un file `.mp4`** (`/images/{id}_0.mp4`, H.264
+  yuv420p senza audio, con supporto `Range`), non un PNG: il client sceglie il player dall'estensione. Per l'anteprima usare
+  `GET /api/generations/{id}/thumbnail?image=…` (restituisce il primo fotogramma). Valutazione, revisioni, upscale e `animate`
+  su un video rispondono 422; stelle, nota, nascondi, cestino ed eliminazione definitiva funzionano come per le immagini.
+  Tempi misurati su RTX 4090: 3 s a 576×1024 in 75 s, 5 s a 704×1280 in 126 s: la GPU resta occupata per tutta la durata.
+  `GET /api/assisted/capabilities` ha il campo nuovo `video: {enabled, api_version, maturity}` (assente = non disponibile):
+  mostrare «Animate» solo se `enabled`. Interruttore lato server: `PONY_ENABLE_VIDEO=1` (servono i file Wan 2.2 sul nodo GPU).
+- **1.28.0** (2026-12-14, **non additiva**): il checkpoint `"cyberpony"` (CyberRealistic Pony v18) è stato ritirato e il file
+  cancellato dal nodo GPU. `POST /api/generate`, `/api/generate/batch`, `/api/edit` e `refine_model` rispondono 422 se `model` è
+  `"cyberpony"`, come per `realvis` e `juggernaut`. I job già completati con quel modello restano nello storico e nella Gallery
+  (`settings.model` può ancora valere `"cyberpony"`: mostrarlo come modello rimosso, non come errore). I modelli rimasti sono
+  `pony`, `wai`, `zimage`, `lustify`, `lustify10`, `klein`. `refine_model` ammette `pony`, `wai`, `lustify`. Il default di
+  clip skip per modello non esiste più (nessun checkpoint lo richiede): `clip_skip: null` vale 1.
+- **1.29.0** (2026-12-14, additiva): *Animate* passa a **Wan 2.2 14B** (stesso endpoint e stessi campi della 1.27.0, nessuna modifica di forma).
+  Cambiano solo i valori: `settings.fps` = **16** (non più 24: i player devono leggere il valore reale dal file, non assumere 24) e
+  i fotogrammi sono `seconds × 16 + 1`; la dimensione è circa 0,6 (`standard`, 640×960 in verticale) o 0,9 megapixel (`high`,
+  768×1152). Tempi misurati su RTX 4090: 5 s in circa 2 minuti in entrambe le qualità (con i modelli già in memoria si scende).
+  I video già creati con il modello precedente restano com'erano (24 fps, `settings.model: "wan22"` in entrambi i casi).
+- **1.30.0** (2026-12-14, additiva): *Personas* (personaggi di fantasia, solo adulti). Tabella `personas` per utente (max 30).
+  `GET /api/personas` → `[{id, name, age, identity, body, avoid, reference_id, seeds, status, updated}]`;
+  `POST /api/personas` e `PUT /api/personas/{id}` con `{name (≤60), age (18-120, 422 sotto 18), identity (≤3000), body (≤3000),
+  avoid (≤1000, solo promemoria, non è un filtro), reference_id? (immagine di riferimento dell'utente), seeds? (≤20, 0..2147483647)}`
+  (409 se il nome esiste già, 429 oltre 30); `DELETE /api/personas/{id}`. Sessione + CSRF sui POST/PUT/DELETE; tutto privato per utente (404 altrui).
+  `POST /api/generate` e ogni job di `/api/generate/batch` accettano `persona: <uuid>`: i segnaposto `{identity}` e `{body}` del `prompt`
+  vengono sostituiti col testo della scheda al momento dell'accodamento. Regole: `persona` senza segnaposto nel prompt, o segnaposto senza
+  `persona`, danno 422; se il testo espanso supera 4000 caratteri, 422; persona di un altro utente 404. Il job salva il prompt **già espanso**
+  (modificare la scheda dopo non cambia i render passati) più `settings.persona` e `settings.scene` (il prompt scritto, con i segnaposto).
+  Non vale per `generate/from-reference`, `edit`, `animate` (che parte dal prompt già espanso dell'immagine). Le ricette non conservano `persona`.
+  Il Movement di un video era già in `settings.prompt` del job (`kind: "video"`, `parent_job_id` = immagine): il web lo mostra ora nel viewer.
+- **1.31.0** (2026-12-16, additiva): *Animate: qualità e fluidità*. `POST /api/generations/{id}/animate` accetta in più:
+  `quality: "max"` (come `high` per dimensione, ma senza le LoRA a 4 passi: 20 passi, CFG 3,5; movimento più ampio, **non** pelle più nitida;
+  circa 6 volte più lento: 4 s a 768×1152 in 647 s contro 101 s), `smooth: bool` (default `false`: interpolazione RIFE a 32 fps, 2×−1
+  fotogrammi; 422 se il file del modello manca sul nodo GPU) e `variations: 1-3` (default 1: job separati con seed consecutivi).
+  La risposta ha gli stessi campi di prima più `jobs: [{id, seed}]` (il primo coincide con `id`/`seed` di primo livello). Al massimo 3 video
+  attivi per utente (prima 2), `variations` conta nel limite (429 oltre). `settings` dei video: `fps` è quello **del file** (16, o 32 con
+  `smooth`), `frames` i fotogrammi del file, nuovi `generated_frames`, `smooth`, `crf`, `lora`, `split`, `shift`. Il file è ora ricodificato
+  H.264 con CRF 12 (a parità di clip, circa 5 Mbit/s contro 1,5 Mbit/s: i file pesano 3-4 volte di più). Un client che non invia i campi
+  nuovi ottiene gli stessi video di prima, ma con file più pesanti e meno compressi.
+- **1.32.0** (2026-12-18, additiva con un punto da gestire nei client): *Personas: personaggi non umani e `{outfit}`*. `POST/PUT /api/personas`
+  accettano in più `kind: "person" | "character"` (default `"person"`: le richieste di prima valgono come prima) e `outfit` (≤3000, il
+  vestiario fisso: armatura, mantello, fiocco). Per `kind: "person"` l'età resta **obbligatoria e ≥18** (422 altrimenti). Per `"character"`
+  (animale, mascotte, creatura: non umano) l'età non c'è: un'età inviata viene ignorata. Il server non può verificare che un testo libero
+  descriva davvero un non umano: lo garantiscono il modulo e l'assistente, chi ha forma umana è una `person` adulta. `GET /api/personas` e le
+  risposte ora hanno `kind`, `outfit` e **`age` può essere `null`** (solo per i `character`): **i client che decodificano `age` come intero
+  obbligatorio devono renderlo opzionale.** `status` è `"fictional, adult, virtual"` per le persone e `"fictional, non-human, virtual"` per i
+  personaggi. Nuovo segnaposto `{outfit}` accanto a `{identity}` e `{body}` (stesse regole: 422 se il prompt lo usa senza `persona`, o se
+  c'è `persona` e nessun segnaposto). Migrazione del database: la tabella `personas` è ricostruita (age nullable, `kind`, `outfit`), righe e id
+  invariati; il rollback è il backup del database. Web: nuova tab «Personas» (elenco, editor, reference, render recenti).
+- **1.33.0** (2026-12-18, additiva): *Bozza di una persona dall'assistente*. `POST /api/assisted/persona-drafts` (sessione + CSRF; attiva con la
+  stessa capability `prompt_generator` di `POST /api/assisted/prompts`, altrimenti 404) con `{idea: 1-600 caratteri (italiano o inglese),
+  kind: "person" | "character"}` → `{name, age, identity, body, outfit, avoid}`. Non salva nulla: è un punto di partenza da correggere e poi
+  inviare a `POST /api/personas`. `age` è un intero ≥18 per `person` e `null` per `character` (502 se il modello risponde diversamente).
+  Un'idea che parla di minori (parole come child, teen, bambina, minorenne…) dà 422 senza interpellare il modello: è un filtro a elenco, non
+  esaustivo, affiancato dal prompt del worker e dai vincoli della persona. Come ogni chiamata dell'assistente aspetta la coda delle immagini
+  vuota (409 «GPU busy») e può richiedere fino a circa un minuto (la GPU libera la memoria e carica il modello). `GET /api/assisted/status`
+  può ora dire `operation: "persona"`. Web: «Start from an idea» e quattro candidati (job normali con il modello scelto, tramite
+  `POST /api/generate/batch`) nella tab Personas; il candidato scelto diventa la reference (`POST /api/references`) e il suo seed entra in `seeds`.

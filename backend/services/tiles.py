@@ -24,7 +24,7 @@ GENERIC_PROMPT = ("A sharp, high quality photograph with natural skin texture, f
 # needs (0.15-0.22) it leaves reddish blotches, because 1-2 effective steps cannot clear the noise, and at 0.35 it
 # repaints the person (lost an earring, doubled the freckles). The distilled models (Lustify v10, Z-Image, Klein)
 # are therefore not offered here; they are for generating, and the detail pass covers faces and hands.
-REFINE_MODELS = tuple(model for model in ("pony", "wai", "lustify", "cyberpony") if model in config.MODELS and model in PROFILES)
+REFINE_MODELS = tuple(model for model in ("pony", "wai", "lustify") if model in config.MODELS and model in PROFILES)
 Tile = tuple[int, int, int, int, int, int]  # x, y, width, height, feather left, feather top
 
 

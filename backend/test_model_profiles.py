@@ -153,7 +153,7 @@ def test_every_checkpoint_is_declared_once_everywhere():
     ids = set(get_args(ModelId))
     assert ids == set(config.MODELS) == set(PROFILES) == set(get_args(Generation.model_fields["model"].annotation))
     assert config.MODELS["lustify"] == "lustifyNSFWCheckpoint_zenithV9.safetensors"
-    assert not {"realvis", "juggernaut"} & ids  # removed 2026-12-12; their old jobs only live in the history
+    assert not {"realvis", "juggernaut", "cyberpony"} & ids  # removed 2026-12-12 / 2026-12-14; their old jobs only live in the history
 
 
 @pytest.mark.parametrize("model", PHOTO)

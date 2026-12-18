@@ -4,6 +4,7 @@ Neither endpoint ever submits an image generation job; the user decides.
 """
 
 import json
+import re
 from typing import Annotated, Any, Literal, get_args
 from uuid import UUID
 
@@ -13,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints, Validation
 
 from backend.auth import auth_enabled, current_user, require_csrf
 from backend.models import ModelId
-from backend.services import autofix, evaluator, masker, model_profiles, prompt_worker, refiner
+from backend.services import autofix, video, evaluator, masker, model_profiles, prompt_worker, refiner
 from PIL import Image
 from starlette.concurrency import run_in_threadpool
 from backend.services.gallery import get_source
@@ -39,6 +40,32 @@ class PromptBrief(BaseModel):
     model: ModelId = "pony"
     # Safe defaults (rating_safe, "nsfw" negative). Off = nothing is added or filtered in either direction.
     safe: bool = True
+
+
+class PersonaIdea(BaseModel):
+    """A short idea for a character (Italian or English) and what kind of character it is."""
+    model_config = ConfigDict(extra="forbid")
+    idea: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
+    kind: Literal["person", "character"]
+
+
+class PersonaDraft(BaseModel):
+    """The blocks of a persona written by the language model: a starting point, never saved by itself."""
+    model_config = ConfigDict(strict=True, extra="forbid")
+    name: str = Field(min_length=1, max_length=60)
+    age: int | None = Field(ge=18, le=120)
+    identity: str = Field(max_length=1500)
+    body: str = Field(max_length=1000)
+    outfit: str = Field(max_length=1000)
+    avoid: str = Field(max_length=400)
+
+
+# An idea about a minor is refused before it reaches the model: the app is for fictional adults and non-human characters.
+# A word list cannot be exhaustive; the form and the prompt of the worker are the other two layers.
+_MINOR_WORDS = re.compile(
+    r"\b(child|children|kid|kids|minor|minors|underage|under[- ]age|under 18|teen|teens|teenager|teenagers|toddler|infant|"
+    r"schoolgirl|schoolboy|loli|lolita|shota|preteen|pre-teen|juvenile|bambin\w*|ragazzin\w*|minorenn\w*|adolescent\w*|infanzia|"
+    r"liceale|studentessa)\b", re.IGNORECASE)
 
 
 class SuggestedParams(BaseModel):
@@ -155,6 +182,8 @@ class AssistedCapabilities(BaseModel):
     prompt_refiner: FeatureCapability
     # Optional automatic face pass after a generation (needs the Image Masker). Additive field; older clients ignore it.
     auto_fix: FeatureCapability | None = None
+    # Image to video (needs the Wan 2.2 files on the GPU node). Additive; absent = not available.
+    video: FeatureCapability | None = None
 
 
 def prompt_feature_enabled() -> bool:
@@ -203,13 +232,14 @@ def assisted_capabilities(response: Response) -> AssistedCapabilities:
         image_masker=FeatureCapability(enabled=masker_feature_enabled()),
         prompt_refiner=FeatureCapability(enabled=refiner_feature_enabled()),
         auto_fix=FeatureCapability(enabled=masker_feature_enabled() and autofix.enabled()),
+        video=FeatureCapability(enabled=video.enabled() and auth_enabled()),
     )
 
 
 class AssistedStatus(BaseModel):
     model_config = ConfigDict(extra="forbid")
     phase: Literal["idle", "waiting", "freeing", "loading", "running", "working"]
-    operation: Literal["propose", "evaluate", "refine", "segment"] | None
+    operation: Literal["propose", "evaluate", "refine", "persona", "segment"] | None
     elapsed_seconds: float | None
 
 
@@ -260,6 +290,22 @@ async def propose_prompt(brief: PromptBrief, response: Response) -> BaseModel:
         raise HTTPException(502, "AI worker returned an invalid response") from None
     response.headers["Cache-Control"] = "no-store"
     return proposal
+
+
+@router.post(
+    "/persona-drafts", response_model=PersonaDraft,
+    dependencies=[Depends(require_prompt_feature), Depends(require_csrf), Depends(current_user)],
+    responses={**WORKER_ERRORS, 422: {"description": "The idea describes a minor"}},
+)
+async def draft_persona(body: PersonaIdea, response: Response) -> BaseModel:
+    """Blocks (name, age, identity, body, outfit, avoid) for a persona from a short idea. Nothing is saved."""
+    if _MINOR_WORDS.search(body.idea):
+        raise HTTPException(422, "Only adult people and non-human characters are supported")
+    draft = await _call_worker(prompt_worker.persona_draft, body.model_dump(), PersonaDraft)
+    if (body.kind == "person") != (draft.age is not None):
+        raise HTTPException(502, "AI worker returned an invalid response")
+    response.headers["Cache-Control"] = "no-store"
+    return draft
 
 
 @router.post(

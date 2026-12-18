@@ -6,8 +6,11 @@ import { ReferencePanel } from './ReferencePanel'
 import { CharacterPanel } from './CharacterPanel'
 import { Logo } from './Logo'
 import { RecipePanel } from './RecipePanel'
+import { PersonaPanel } from './PersonaPanel'
 import { AutoFixSwitch } from './AutoFixSwitch'
 import { ComparePanel } from './ComparePanel'
+import { ImportPanel } from './ImportPanel'
+import type { ImportJob } from '../services/importJobs'
 import { Range } from './Range'
 import { CHECKPOINTS, checkpointName, checkpointParams, isCheckpointId, reusableSettings } from '../services/checkpoints'
 import type { Reference } from '../services/references'
@@ -20,9 +23,11 @@ const SCHEDULERS = ['normal', 'karras', 'simple', 'sgm_uniform']
 
 export function CreatePage({
   settings, change, setSettings, preview, busy, queueMode, setQueueMode, seedMode, setSeedMode,
-  prompts, error, generate, reference, denoise, setDenoise, onPickReference, onClearReference, onSelectReference, onCompare
+  prompts, error, generate, reference, denoise, setDenoise, onPickReference, onClearReference, onSelectReference, onCompare, onImport, onManagePersonas
 }: {
+  onManagePersonas: () => void
   onCompare: (models: string[]) => void
+  onImport: (jobs: ImportJob[]) => Promise<void>
   settings: Settings
   change: <K extends keyof Settings>(key: K, value: Settings[K]) => void
   setSettings: React.Dispatch<React.SetStateAction<Settings>>
@@ -112,7 +117,10 @@ export function CreatePage({
         {!queueMode && <div className="tools">
           <RecipePanel settings={settings} disabled={busy}
             onApply={recipe => setSettings(s => reusableSettings({ ...s, ...recipe.settings }).settings)}/>
+          <PersonaPanel settings={settings} change={change} onManage={onManagePersonas}
+            onInsert={placeholder => setSettings(s => ({ ...s, prompt: s.prompt ? `${s.prompt.trimEnd()} ${placeholder}` : placeholder }))}/>
           <ComparePanel model={settings.model} disabled={busy || !settings.prompt.trim()} onCompare={onCompare}/>
+          <ImportPanel disabled={busy} onImport={onImport}/>
           <ReferencePanel reference={reference} denoise={denoise} setDenoise={setDenoise}
             busy={busy} onPick={onPickReference} onClear={onClearReference} onSelect={onSelectReference}/>
           <AssistedPrompt

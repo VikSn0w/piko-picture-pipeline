@@ -11,7 +11,7 @@ from backend.database import connect
 from backend.models import Generation
 
 MAX_PER_USER = 50
-NEVER_STORED = {"seed", "character", "edit", "face", "batch"}
+NEVER_STORED = {"seed", "character", "edit", "face", "batch", "persona"}
 
 
 def clean(settings: dict) -> dict:

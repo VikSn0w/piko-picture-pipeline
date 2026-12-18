@@ -123,6 +123,16 @@ async def propose(
     return await _leased_call(worker, renderer, 'propose', payload, manager=manager)
 
 
+async def persona_draft(
+    worker: httpx.AsyncClient,
+    renderer: httpx.AsyncClient,
+    payload: dict[str, str],
+    *,
+    manager: GPUResourceManager = gpu_manager,
+) -> dict[str, object]:
+    return await _leased_call(worker, renderer, 'persona', payload, manager=manager)
+
+
 async def evaluate(
     worker: httpx.AsyncClient,
     renderer: httpx.AsyncClient,

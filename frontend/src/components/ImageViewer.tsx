@@ -1,16 +1,20 @@
 import { useState } from 'react'
-import { Columns2, Download, WandSparkles, X } from 'lucide-react'
+import { Clapperboard, Columns2, Download, WandSparkles, X } from 'lucide-react'
 import type { Job } from '../types'
 import { ImageControls } from './ImageControls'
 import { EvaluationPanel } from './EvaluationPanel'
 import { RevisePanel } from './RevisePanel'
+import { AnimatePanel } from './AnimatePanel'
+import { VideoInfo } from './VideoInfo'
+import { ImageInfo } from './ImageInfo'
+import { isVideoFile, useVideoAvailable } from '../services/video'
 import { CompareSlider } from './CompareSlider'
 import { RevisionStrip } from './RevisionStrip'
 import { isRevision } from '../services/revisions'
 import { referenceIdOf, referenceImageUrl } from '../services/references'
 import { checkpointShort } from '../services/checkpoints'
 
-type Mode = 'view' | 'revise' | 'compare'
+type Mode = 'view' | 'revise' | 'compare' | 'animate'
 
 export function ImageViewer({
   viewerRef, viewerImage, viewerJob, zoomed, setZoomed,
@@ -33,7 +37,9 @@ export function ImageViewer({
   const mode: Mode = chosen.image === viewerImage ? chosen.mode : 'view'
   const setMode = (next: Mode) => setChosen({ image: viewerImage, mode: next })
 
-  const canRevise = viewerJob?.state === 'completed' && !!viewerImage
+  const isVideo = isVideoFile(viewerImage)
+  const videoAvailable = useVideoAvailable()
+  const canRevise = viewerJob?.state === 'completed' && !!viewerImage && !isVideo
   const referenceId = referenceIdOf(viewerJob?.source_image)
   // A revision of another generation's output can be compared with that output's evaluation.
   const baseline = viewerJob && isRevision(viewerJob) && viewerJob.parent_job_id && viewerJob.source_image && !referenceId
@@ -55,7 +61,7 @@ export function ImageViewer({
 
       <div className="viewer-toolbar">
         <strong className="viewer-title">
-          {viewerJob ? `${checkpointShort(viewerJob.settings.model)} · ${viewerJob.settings.width}×${viewerJob.settings.height}` : 'Image viewer'}
+          {viewerJob ? `${checkpointShort(viewerJob.settings.model)} · ${viewerJob.settings.width}×${viewerJob.settings.height}${isVideo && viewerJob.settings.seconds ? ` · ${viewerJob.settings.seconds} s` : ''}` : 'Image viewer'}
         </strong>
 
         {viewerJob && viewerImage && (
@@ -69,6 +75,13 @@ export function ImageViewer({
           </button>
         )}
 
+        {canRevise && videoAvailable && (
+          <button onClick={() => setMode(mode === 'animate' ? 'view' : 'animate')}
+            className={mode === 'animate' ? 'selected' : ''}>
+            <Clapperboard size={15}/> Animate
+          </button>
+        )}
+
         {before && (
           <button onClick={() => setMode(mode === 'compare' ? 'view' : 'compare')}
             className={mode === 'compare' ? 'selected' : ''}>
@@ -76,7 +89,7 @@ export function ImageViewer({
           </button>
         )}
 
-        {mode === 'view' && <div className="button-group" role="group" aria-label="Zoom">
+        {mode === 'view' && !isVideo && <div className="button-group" role="group" aria-label="Zoom">
           <button onClick={() => setZoomed(false)} className={!zoomed ? 'selected' : ''} aria-pressed={!zoomed}>
             Fit
           </button>
@@ -103,22 +116,32 @@ export function ImageViewer({
               key={viewerImage} job={viewerJob} image={viewerImage}
               onCancel={() => setMode('view')}
               onQueued={message => { onNotice(message); setMode('view') }}/>
+          : mode === 'animate' && viewerJob && viewerImage
+            ? <AnimatePanel key={viewerImage} job={viewerJob} image={viewerImage}
+                onCancel={() => setMode('view')}
+                onQueued={message => { onNotice(message); setMode('view') }}/>
           : mode === 'compare' && before && viewerImage
             ? <div className="viewer-content">
                 <CompareSlider key={viewerImage} before={before} after={viewerImage}/>
               </div>
             : <>
               <div className={'viewer-content' + (zoomed ? ' zoomed' : '')}>
-                {viewerImage && (
-                  <img src={viewerImage} alt="Image preview" onClick={() => setZoomed(!zoomed)}/>
-                )}
+                {viewerImage && (isVideo
+                  ? <video key={viewerImage} src={viewerImage} controls loop autoPlay muted playsInline preload="metadata"
+                      aria-label="Video preview"/>
+                  : <img src={viewerImage} alt="Image preview" onClick={() => setZoomed(!zoomed)}/>)}
               </div>
-              {viewerJob && viewerImage && <EvaluationPanel key={viewerImage} jobId={viewerJob.id} image={viewerImage} baseline={baseline}
-                onUsePrompt={(positive, negative) => onUsePrompt(viewerJob, positive, negative)}/>}
+              {viewerJob && isVideo && <VideoInfo job={viewerJob} onNotice={onNotice}/>}
+              {viewerJob && viewerImage && !isVideo && (
+                <aside className="viewer-side">
+                  <ImageInfo job={viewerJob} onNotice={onNotice}/>
+                  <EvaluationPanel key={viewerImage} jobId={viewerJob.id} image={viewerImage} baseline={baseline}
+                    onUsePrompt={(positive, negative) => onUsePrompt(viewerJob, positive, negative)}/>
+                </aside>)}
             </>}
       </div>
 
-      {viewerJob && viewerImage && mode !== 'revise' && (
+      {viewerJob && viewerImage && mode !== 'revise' && mode !== 'animate' && !isVideo && (
         <RevisionStrip job={viewerJob} image={viewerImage} onOpen={onOpen}/>
       )}
     </dialog>

@@ -87,7 +87,7 @@ def brief_language(text: str) -> Literal["Italian", "English"]:
 
 class ProposeRequest(BaseModel):
     description: Description
-    model: Literal["pony", "wai", "zimage", "lustify", "cyberpony", "lustify10", "klein"] = "pony"  # keep in sync with backend.models.ModelId
+    model: Literal["pony", "wai", "zimage", "lustify", "lustify10", "klein"] = "pony"  # keep in sync with backend.models.ModelId
     safe: bool = True
 
 
@@ -208,7 +208,7 @@ class RefineRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     prompt: str = Field(min_length=1, max_length=4000)
     negative: str = Field(default="", max_length=4000)
-    model: Literal["pony", "wai", "zimage", "lustify", "cyberpony", "lustify10", "klein"] = "pony"  # keep in sync with backend.models.ModelId
+    model: Literal["pony", "wai", "zimage", "lustify", "lustify10", "klein"] = "pony"  # keep in sync with backend.models.ModelId
     findings: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]] = Field(
         min_length=1, max_length=12)
 
@@ -266,6 +266,90 @@ def refine(lease_id: UUID, req: RefineRequest) -> RefineResponse:
             return RefineResponse.model_validate_json(_strip_fences(generate_refinement(req)))
         except ValidationError:
             raise HTTPException(502, "Prompt model returned an invalid refinement") from None
+
+    return _run_leased(lease_id, run)
+
+
+# ---------------------------------------------------------------------------
+# Character sheet: the blocks of a persona (identity, body, outfit) from a short idea.
+# ---------------------------------------------------------------------------
+
+PERSONA_PROMPT = """You write the character sheet of a fictional character for an image generator, from a short idea in Italian or English.
+Return only one JSON object, no Markdown, with exactly these fields, all values in English:
+name: a short name (use the one in the idea if there is one);
+age: for a human character a whole number from 22 to 70, otherwise null;
+identity: one sentence of comma-separated visual traits that stay the same in every picture: face or head, hair or fur, eyes, skin or coat, marks, accessories. For a human start with the name and "a clearly adult N-year-old";
+body: one sentence about build, size, proportions and posture;
+outfit: one sentence about what the character always wears (clothes, armour, cape, bow), or "" if nothing;
+avoid: a short phrase of things never to show (for example "no helmet, no extra tattoos"), or "".
+Rules: human characters are always clearly adult, never a child or a teenager. Non-human characters are animals, mascots, robots or creatures. Do not write sexual or explicit detail: scenes add that later. Write visual facts only: no story, no personality, no camera or style words. Keep every detail the idea states.
+Example. Idea: "un gattino cavaliere con armatura d'argento e fiocco rosa", kind: character
+Answer: {"name": "Kitty", "age": null, "identity": "Kitty, a fluffy cream kitten with big round eyes, a pink nose and a small pink bow on the head", "body": "a tiny kitten body, upright on its hind legs, about half the height of its sword", "outfit": "fitted polished silver plate armour, a short cream cape and small steel boots", "avoid": "no helmet, no human hands"}
+Example. Idea: "pescatrice bretone sulla quarantina con capelli grigi corti", kind: person
+Answer: {"name": "Maelle", "age": 44, "identity": "Maelle, a clearly adult 44-year-old Breton woman with a weathered oval face, short silver-grey hair, pale blue eyes, deep smile lines and a small scar on the chin", "body": "a strong, broad-shouldered build of medium height with sturdy arms", "outfit": "a faded navy fisherman's sweater and an oilskin jacket", "avoid": "no jewellery, no make-up"}"""
+
+
+class PersonaDraftRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    idea: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
+    kind: Literal["person", "character"]
+
+
+class PersonaDraftResponse(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid")
+    name: str = Field(min_length=1, max_length=60)
+    age: int | None = Field(ge=18, le=120)
+    identity: str = Field(max_length=1500)
+    body: str = Field(max_length=1000)
+    outfit: str = Field(max_length=1000)
+    avoid: str = Field(max_length=400)
+
+
+def generate_persona(req: PersonaDraftRequest) -> str:
+    import torch
+    from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    def generate_once() -> str:
+        tokenizer = AutoTokenizer.from_pretrained(MODEL_PATH, local_files_only=True)
+        model = AutoModelForCausalLM.from_pretrained(
+            MODEL_PATH, local_files_only=True, use_safetensors=True,
+            dtype=torch.bfloat16, device_map="cuda",
+        )
+        _set_stage("running")
+        messages = [
+            {"role": "system", "content": PERSONA_PROMPT},
+            {"role": "user", "content": f'Idea: "{req.idea}", kind: {req.kind}'},
+        ]
+        text = tokenizer.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+        inputs = tokenizer(text, return_tensors="pt", add_special_tokens=False).to(model.device)
+        with torch.inference_mode():
+            output = model.generate(**inputs, max_new_tokens=500, do_sample=False, max_time=90,
+                                    pad_token_id=tokenizer.eos_token_id)
+        return tokenizer.decode(output[0, inputs["input_ids"].shape[1]:], skip_special_tokens=True)
+
+    try:
+        try:
+            return generate_once()
+        except torch.cuda.OutOfMemoryError:
+            log.error("CUDA out of memory while writing a character sheet")
+            raise HTTPException(503, "Not enough GPU memory") from None
+        except Exception as exc:
+            log.error("Character sheet generation failed: %s", type(exc).__name__)
+            raise HTTPException(503, "Prompt model unavailable") from None
+    finally:
+        torch.cuda.empty_cache()
+
+
+@app.post("/leases/{lease_id}/persona", response_model=PersonaDraftResponse)
+def persona(lease_id: UUID, req: PersonaDraftRequest) -> PersonaDraftResponse:
+    def run() -> PersonaDraftResponse:
+        try:
+            draft = PersonaDraftResponse.model_validate_json(_strip_fences(generate_persona(req)))
+        except ValidationError:
+            raise HTTPException(502, "Prompt model returned an invalid character sheet") from None
+        if (req.kind == "person") != (draft.age is not None):  # a person has an age of 18 or more, a character none
+            raise HTTPException(502, "Prompt model returned an invalid character sheet")
+        return draft
 
     return _run_leased(lease_id, run)
 

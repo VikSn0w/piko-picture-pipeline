@@ -14,7 +14,7 @@ body::before {
 
 /* Type: Unbounded only for logo, page titles, empty states; everything else is Bricolage. */
 .brand-name, .auth-logo span, .placeholder h3, .empty-state::first-line { font-family: var(--font-display); letter-spacing: -0.025em; }
-.brand-name { font-size: 15px; font-weight: 600; }
+.brand-name { font-size: 15px; font-weight: 500; white-space: nowrap; }
 .auth-logo span { font-size: 17px; font-weight: 600; }
 .sr-only + .page-title, h1.page-title { font-family: var(--font-display); font-size: 26px; font-weight: 600; letter-spacing: -0.03em; }
 
@@ -111,7 +111,7 @@ input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=hidden
 @media (max-width: 900px) {
   .topbar { margin: 0; top: 0; border-radius: 0; background: #000; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 -1px 0 var(--line); }
   .tabs { background: var(--glass-bg); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow); border-radius: 0; }
-  .tab { height: 100%; border-radius: 0; background: transparent; }
+  .tab { height: 100%; min-width: 0; padding: 0 2px; border-radius: 0; background: transparent; }
   .tab[aria-current=page] { background: transparent; box-shadow: none; color: var(--accent); }
   .tab[aria-current=page]::after { display: block; }
   .tab[aria-current=page] .count { background: var(--accent-soft); color: var(--accent); }
@@ -120,3 +120,7 @@ input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=hidden
   .gallery-bulk { bottom: calc(72px + env(safe-area-inset-bottom)); }
   .studio-notice, .studio-banner { border-radius: var(--r-3); }
 }
+
+/* Where the full name does not fit next to six tabs, only the monogram (docs/brand/DESIGN-SYSTEM.md §8) */
+@media (max-width: 1100px) { .brand-name { display: none; } }
+@media (min-width: 901px) and (max-width: 1000px) { .tab { padding: 0 10px; } }
