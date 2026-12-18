@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piko Picture Pipeline — Freedom to generate.</title>
+<meta name="description" content="A private AI image studio that runs on your own GPU.">
+<meta property="og:image" content="assets/social-preview.png">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:"Unbounded";src:url("assets/fonts/Unbounded-Variable.woff2") format("woff2");font-weight:200 900;font-display:swap}
+@font-face{font-family:"Bricolage Grotesque";src:url("assets/fonts/BricolageGrotesque-Variable.woff2") format("woff2");font-weight:200 800;font-display:swap}
+:root{--text:#F2F2F5;--text-2:#C9C9D2;--text-3:#8E8E9A;--v:#805DDF;--vl:#B39FFF;--ok:#4AD496;
+  --font:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;--display:"Unbounded","Bricolage Grotesque",ui-sans-serif,sans-serif;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --glass-bg:linear-gradient(180deg,rgb(255 255 255/.12),rgb(255 255 255/.03)),rgb(14 14 20/.5);
+  --glass-shadow:inset 0 1px 0 rgb(255 255 255/.38),inset 0 0 0 1px rgb(255 255 255/.07),0 12px 40px rgb(0 0 0/.55)}
+*{box-sizing:border-box}
+html{overflow-x:clip}
+body{margin:0;background:#000;color:var(--text);font:400 16px/1.55 var(--font);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--vl);outline-offset:3px;border-radius:12px}
+.glass{background:var(--glass-bg);-webkit-backdrop-filter:blur(26px) saturate(190%);backdrop-filter:blur(26px) saturate(190%);box-shadow:var(--glass-shadow)}
+@media (prefers-reduced-transparency:reduce){.glass{background:rgb(18 18 26);backdrop-filter:none}}
+#gl,#ov{position:fixed;inset:0;width:100vw;height:100vh;display:block}
+#gl{z-index:0}#ov{z-index:1;pointer-events:none}
+.shade{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 90% at 0% 100%,rgb(0 0 0/.75),rgb(0 0 0/.18) 45%,transparent 65%)}
+nav{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:5;width:min(1200px,100% - 32px);height:58px;border-radius:999px;display:flex;align-items:center;gap:20px;padding:0 10px 0 20px}
+.brand{display:flex;align-items:center;gap:10px;font:500 15px var(--display);letter-spacing:-.02em;white-space:nowrap}
+nav .links{display:flex;gap:2px;margin-left:auto}
+nav .links a{padding:8px 13px;border-radius:999px;color:var(--text-2);font-size:15px;font-weight:500}
+nav .links a:hover{color:var(--text);background:rgb(255 255 255/.06)}
+.btn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 20px;border-radius:999px;font-weight:600;font-size:15px}
+.tint{color:#fff;background:linear-gradient(180deg,rgb(150 118 240/.88),rgb(110 76 210/.75));box-shadow:inset 0 1px 0 rgb(255 255 255/.5),inset 0 0 0 1px rgb(255 255 255/.12),0 8px 30px rgb(128 93 223/.45)}
+nav .btn{height:42px;padding:0 18px}
+.hud{position:fixed;inset:0;z-index:3;pointer-events:none}
+.hud .idx{position:absolute;right:max(28px,4vw);bottom:30px;font:500 12px var(--display);letter-spacing:.04em;color:var(--text-3);text-align:right}
+.hud .idx b{display:block;color:var(--text);font-size:13px;margin-bottom:4px;font-weight:600}
+.lenscap{position:fixed;z-index:3;left:0;top:0;font-size:13px;color:var(--text);padding:7px 13px;border-radius:999px;opacity:0;transition:opacity .4s var(--ease);pointer-events:none;white-space:nowrap}
+.lenscap.on{opacity:1}
+.bar{position:absolute;left:0;top:0;height:2px;background:var(--vl);box-shadow:0 0 12px var(--vl);width:0}
+main{position:relative;z-index:2}
+.panel{position:fixed;inset:0;display:flex;align-items:flex-end;padding:0 0 11vh max(36px,6vw);pointer-events:none;z-index:2}
+.panel.top{align-items:flex-start;padding-top:max(120px,17vh)}
+.copy{max-width:470px;pointer-events:none;opacity:0;transform:translateY(14px);transition:opacity .45s var(--ease),transform .45s var(--ease)}
+.copy.on{opacity:1;transform:none;pointer-events:auto}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--vl);font-weight:600;margin:0 0 12px}
+.eyebrow b{font:600 11px var(--display);color:var(--text-3);letter-spacing:0}
+h1,h2{font-family:var(--display);letter-spacing:-.03em;line-height:1.06;margin:0;font-weight:600}
+h1{font-size:clamp(38px,4.6vw,68px)} h1 em,h2 em{font-style:normal;color:var(--vl)}
+h2{font-size:clamp(26px,2.6vw,38px)}
+.copy p{color:var(--text-2);font-size:16.5px;margin:14px 0 0;max-width:420px}
+.stat{display:inline-flex;align-items:baseline;gap:10px;margin-top:18px;padding:10px 16px;border-radius:16px}
+.stat strong{font:600 21px var(--display);letter-spacing:-.02em}
+.stat span{color:var(--text-2);font-size:14px}
+.ctas{display:flex;gap:10px;flex-wrap:wrap;margin-top:26px}
+.made{margin-top:20px;color:var(--text-3);font-size:13px;display:flex;align-items:center;gap:8px}
+.made i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.prompt{margin-top:18px;border-radius:18px;padding:14px 16px;font-size:15px;display:grid;gap:8px}
+.prompt .in{color:var(--text)} .prompt .out{color:var(--vl);min-height:3em}
+.prompt small{color:var(--text-3);font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
+.chip{display:flex;align-items:center;gap:8px;height:36px;padding:0 14px 0 12px;border-radius:999px;font-weight:600;font-size:14px}
+.chip i{width:7px;height:7px;border-radius:50%}
+.soon{color:var(--text-3);font-size:14px}
+.scroll-hint{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:3;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-3);transition:opacity .4s}
+.spacer{height:0}
+.end{position:relative;z-index:4;background:#000;padding:110px 0 60px}
+.wrap{width:min(1100px,100% - 40px);margin:0 auto}
+.faq{display:grid;grid-template-columns:.8fr 1.2fr;gap:50px}
+.faq h2{font-size:clamp(30px,3.4vw,46px)}
+details{border-top:1px solid rgb(255 255 255/.09);padding:20px 0}
+summary{cursor:pointer;font-weight:600;font-size:18px;list-style:none;display:flex;justify-content:space-between;gap:20px}
+summary::after{content:"+";color:var(--vl);font-family:var(--display)}
+details[open] summary::after{content:"–"}
+details p{color:var(--text-2);margin:12px 0 0}
+.req{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:80px}
+.spec{border-radius:20px;padding:20px;background:#0A0A0D;box-shadow:inset 0 0 0 1px #17171c}
+.spec small{color:var(--text-3);font-size:12px;letter-spacing:.07em;text-transform:uppercase}
+.spec div{font:600 20px var(--display);letter-spacing:-.02em;margin-top:6px}
+footer{margin-top:80px;border-top:1px solid rgb(255 255 255/.07);padding-top:26px;color:var(--text-3);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
+@media (max-width:860px){
+  nav .links{display:none} nav .btn{margin-left:auto} .brand span{display:none}
+  .shade{background:linear-gradient(0deg,rgb(0 0 0/.9),rgb(0 0 0/.5) 40%,transparent 66%)}
+  .panel,.panel.top{align-items:flex-end;padding:0 22px 52px 22px}
+  .hud .idx{display:none}
+  .faq,.req{grid-template-columns:1fr 1fr}.faq{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.copy{transition:none}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="shade"></div>
+<canvas id="ov" aria-hidden="true"></canvas>
+<div class="hud" aria-hidden="true"><div class="bar" id="bar"></div><div class="idx" id="idx"></div></div>
+<div class="lenscap glass" id="lcap" aria-hidden="true"></div>
+<nav class="glass" aria-label="Main">
+  <a class="brand" href="#top" aria-label="Piko Picture Pipeline, home"><img src="assets/p3-mark.svg" width="24" height="26" alt=""><span>Piko Picture Pipeline</span></a>
+  <div class="links"><a href="#create">Create</a><a href="#personas">Personas</a><a href="#animate">Animate</a><a href="#private">Private</a><a href="#faq">FAQ</a></div>
+  <a class="btn tint" href="https://github.com/VikSn0w/piko-picture-pipeline">GitHub</a>
+</nav>
+<div class="scroll-hint" id="hint">Scroll</div>
+
+<main id="chapters">
+ <section class="ch" id="top" data-name="Intro"><div class="panel top"><div class="copy">
+   <p class="eyebrow">Piko Picture Pipeline</p>
+   <h1>Freedom to <em>generate.</em></h1>
+   <p>A private AI image studio that runs on your own GPU. Describe it, refine it, animate it, keep it.</p>
+   <div class="ctas"><a class="btn tint" href="https://github.com/VikSn0w/piko-picture-pipeline">Star it on GitHub</a><a class="btn glass" href="https://github.com/VikSn0w/piko-picture-pipeline/blob/master/docs/INSTALL.md">Install guide</a></div>
+   <div class="made"><i></i>Every image on this page was made with P³, on one GPU.</div>
+ </div></div></section>
+ <section class="ch" id="create" data-name="Create"><div class="panel"><div class="copy">
+   <p class="eyebrow"><b>01</b>Create · Prompt Assistant</p>
+   <h2>Say it in <em>your</em> words.</h2>
+   <p>Describe the idea, in any language. The assistant writes the prompt the model understands, then your GPU draws it.</p>
+   <div class="prompt glass"><small>You</small><div class="in">un mercato di frutta all'alba</div><small>Prompt Assistant</small><div class="out" id="typed"></div></div>
+   <div class="stat glass"><strong>~6 s</strong><span>per image on an RTX 4090</span></div>
+ </div></div></section>
+ <section class="ch" id="personas" data-name="Personas"><div class="panel"><div class="copy">
+   <p class="eyebrow"><b>02</b>Personas</p>
+   <h2>Create a character once. <em>Cast it</em> anywhere.</h2>
+   <p>Start from one sentence, save it as a persona, and place it in any scene you can describe.</p>
+ </div></div></section>
+ <section class="ch" id="animate" data-name="Animate"><div class="panel"><div class="copy">
+   <p class="eyebrow"><b>03</b>Animate</p>
+   <h2>Then let it <em>move.</em></h2>
+   <p>Turn any image into a short video clip, with smooth motion.</p>
+   <div class="stat glass"><strong>2–5 s</strong><span>clips · smooth 32 fps</span></div>
+ </div></div></section>
+ <section class="ch" id="revise" data-name="Revise"><div class="panel"><div class="copy">
+   <p class="eyebrow"><b>04</b>Revise · Edit</p>
+   <h2>Change one detail. <em>Keep</em> everything else.</h2>
+   <p>Paint over what needs fixing, or just ask: “make the coat deep red”.</p>
+ </div></div></section>
+ <section class="ch" id="upscale" data-name="Upscale"><div class="panel"><div class="copy">
+   <p class="eyebrow"><b>05</b>Upscale</p>
+   <h2>Look <em>closer.</em></h2>
+   <p>Enlarge your images, or your own photos, with added detail.</p>
+   <div class="stat glass"><strong>4×</strong><span>up to ~33 megapixels</span></div>
+ </div></div></section>
+ <section class="ch" id="compare" data-name="Compare"><div class="panel"><div class="copy">
+   <p class="eyebrow"><b>06</b>Compare · Gallery · Recipes</p>
+   <h2>Same prompt. Three models. <em>Pick</em> the best.</h2>
+   <p>Rate, tag and collect what you keep. Save your favourite settings as recipes and reuse them in one click.</p>
+ </div></div></section>
+ <section class="ch" id="private" data-name="Private"><div class="panel"><div class="copy">
+   <p class="eyebrow"><b>07</b>Private by design</p>
+   <h2>Your images. <em>Your</em> computer.</h2>
+   <p>No cloud, no subscription. Models, prompts and images stay on hardware you own. Everyone at home gets a private gallery.</p>
+   <div class="chips">
+     <span class="chip glass"><i style="background:#805DDF"></i>SDXL</span><span class="chip glass"><i style="background:#FD7273"></i>Pony</span>
+     <span class="chip glass"><i style="background:#F1BF4E"></i>Illustrious</span><span class="chip glass"><i style="background:#4AD496"></i>FLUX.2</span>
+     <span class="chip glass"><i style="background:#B39FFF"></i>Z-Image</span><span class="chip glass"><i style="background:#F2F2F5"></i>Krea 2</span>
+     <span class="chip glass"><i style="background:#3FA9F5"></i>Wan 2.2 video</span>
+   </div>
+ </div></div></section>
+ <section class="ch" id="final" data-name="P³"><div class="panel"><div class="copy">
+   <h2 style="font-size:clamp(34px,4.2vw,62px)">Freedom to <em>generate.</em></h2>
+   <div class="ctas"><a class="btn tint" href="https://github.com/VikSn0w/piko-picture-pipeline">Star it on GitHub</a><a class="btn glass" href="https://github.com/VikSn0w/piko-picture-pipeline/blob/master/docs/INSTALL.md">Install guide</a></div>
+   <p class="soon" style="margin-top:16px">Web app today. iPhone, iPad and Mac apps are coming.</p>
+ </div></div></section>
+</main>
+
+<section class="end" id="faq"><div class="wrap">
+  <div class="faq">
+    <div><p class="eyebrow">FAQ</p><h2>Good questions.</h2></div>
+    <div>
+      <details open><summary>Does anything leave my computer?</summary><p>No. Generation, editing and storage all run on your own machine. There is no account on our side and no cloud service.</p></details>
+      <details><summary>What hardware do I need?</summary><p>A GPU with 24 GB of VRAM (tested on an RTX 4090) for the generation machine. The web app can run on the same computer or on a small server at home.</p></details>
+      <details><summary>Which models can I use?</summary><p>Six image models are ready out of the box, plus Wan 2.2 for video. Your own LoRAs work too. Each model keeps its own licence; FLUX.2 [klein] is non-commercial.</p></details>
+      <details><summary>Can several people use it?</summary><p>Yes. Everyone gets a private gallery and shares the same queue.</p></details>
+      <details><summary>How were the images on this page made?</summary><p>With P³ itself, on a single RTX 4090. Prompt, model and seed of each image are in the repository.</p></details>
+    </div>
+  </div>
+  <div class="req">
+    <div class="spec"><small>GPU</small><div>24 GB VRAM</div></div>
+    <div class="spec"><small>Engine</small><div>ComfyUI</div></div>
+    <div class="spec"><small>Max size</small><div>2048 px</div></div>
+    <div class="spec"><small>Clients</small><div>Web</div></div>
+  </div>
+  <footer><span>Piko Picture Pipeline (P³)</span><span>Self-hosted · open source</span></footer>
+</div></section>
+
+<script>
+/* The P³ lens: one real 3D glass cube (ray-marched in WebGL) travels in front of the scenes.
+   Through the glass you see what P³ does to the scene (the next scene, the edited version, the magnified detail,
+   another model). To change chapter the cube flies toward the camera until its front face fills the screen:
+   the scene seen through it becomes the new background, with no cut. */
+const SC=new URLSearchParams(location.search).get('set')||(window.SCENESET||'scenes-2x');
+const P='assets/'+SC+'/', P1='assets/scenes/';
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const CH=[ // bg, lens = list of [src, label, mode]; path = cube rest path in image coords of bg (null = default anchor)
+ {id:'top',     bg:P+'hero.jpg',           lens:[]},
+ {id:'create',  bg:P+'market.jpg',         lens:[]},
+ {id:'personas',bg:P+'piko-1.jpg',         lens:[[P+'piko-2.jpg','Same persona · new scene'],[P+'piko-3.jpg','Same persona · new scene']]},
+ {id:'animate', bg:P+'sailboat.jpg',video:P1+'sailboat.mp4', lens:[]},
+ {id:'revise',  bg:P+'coat-before.jpg',    lens:[[P+'coat-after.jpg','Edit · “make the coat deep red”','same']],path:[[.62,.42],[.44,.5]]},
+ {id:'upscale', bg:P1+'watch.jpg',         lens:[[P1+'watch-4x.jpg','Upscale · 4× detail','zoom']],path:[[.56,.44],[.4,.54]]},
+ {id:'compare', bg:P+'compare-zimage.jpg', lens:[[P+'compare-klein.jpg','FLUX.2 klein'],[P+'compare-wai.jpg','Illustrious']],bgLabel:'Z-Image'},
+ {id:'private', bg:P+'studio.jpg',         lens:[]},
+ {id:'final',   bg:P+'final.jpg',          lens:[],last:true},
+];
+const CH_VH=230;
+const secs=[...document.querySelectorAll('.ch')];secs.forEach(s=>s.style.height=CH_VH+'vh');
+
+// ---------- WebGL
+const G=document.getElementById('gl'),gl=G.getContext('webgl',{antialias:false,premultipliedAlpha:false});
+const VS=`attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}`;
+const FS=`precision highp float;
+uniform vec2 uRes;uniform sampler2D tBG,tA,tB;uniform vec4 rBG,rA,rB;uniform float mixAB,bgDim;
+uniform vec3 cPos;uniform mat3 cRot;uniform float cHalf,cRad,kRefr,tintK,edgeK,cubeA,tanF,lensZoom,specK;uniform vec2 lensC;
+vec3 tx(sampler2D t,vec4 r,vec2 uv){uv=clamp(uv,0.,1.);return texture2D(t,r.xy+uv*r.zw).rgb;}
+float sdRB(vec3 p,vec3 b,float r){vec3 q=abs(p)-b+r;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.)-r;}
+float map(vec3 p){return sdRB(cRot*(p-cPos),vec3(cHalf),cRad);}
+vec3 nrm(vec3 p){vec2 e=vec2(.002*cHalf,0.);return normalize(vec3(map(p+e.xyy)-map(p-e.xyy),map(p+e.yxy)-map(p-e.yxy),map(p+e.yyx)-map(p-e.yyx)));}
+vec3 lens(vec2 uv){vec2 l=lensC+(uv-lensC)/lensZoom;return mix(tx(tA,rA,l),tx(tB,rB,uv),mixAB);}
+void main(){
+  vec2 fc=gl_FragCoord.xy/uRes;vec2 uv=vec2(fc.x,1.-fc.y);float asp=uRes.x/uRes.y;
+  vec3 rd=normalize(vec3((fc.x*2.-1.)*tanF*asp,(fc.y*2.-1.)*tanF,-1.));
+  vec3 bg=tx(tBG,rBG,uv)*bgDim;vec3 col=bg;
+  if(cubeA>0.001){
+    float t=0.,d=1e9,md=1e9;bool hit=false;
+    for(int i=0;i<90;i++){vec3 p=rd*t;d=map(p);md=min(md,d);if(d<.0008*t){hit=true;break;}t+=d;if(t>60.)break;}
+    if(hit){
+      vec3 p=rd*t,n=nrm(p),nl=cRot*n;
+      float cosi=max(dot(-rd,n),0.),fres=.04+.96*pow(1.-cosi,5.);
+      vec3 rr=refract(rd,n,1./1.47);vec2 o=(rr.xy-rd.xy)*kRefr*vec2(1.,-1.);
+      vec3 inside=vec3(lens(uv+o*1.03).r,lens(uv+o).g,lens(uv+o*.97).b);
+      inside=mix(inside,inside*vec3(.92,.86,1.18)*1.12+vec3(.05,.03,.11),tintK);
+      vec3 rf=reflect(rd,n);vec3 refl=tx(tBG,rBG,uv+rf.xy*vec2(.08,-.08))*.55+vec3(.32,.24,.6)*.45;
+      vec3 L=normalize(vec3(-.45,.75,.55));float spec=pow(max(dot(n,normalize(L-rd)),0.),140.)*1.1*specK+pow(max(dot(n,normalize(vec3(.6,-.2,.7)-rd)),0.),40.)*.18*specK;
+      float bev=1.-max(abs(nl.x),max(abs(nl.y),abs(nl.z)));bev=smoothstep(.04,.42,bev);
+      vec3 c=inside*(1.-fres*.55*edgeK)+refl*fres*.6*edgeK*specK+vec3(spec)*edgeK+vec3(.82,.76,1.)*bev*.5*edgeK;
+      col=mix(bg,c,cubeA);
+    }else{
+      col+=vec3(.5,.36,.9)*exp(-md/(cHalf*.28))*.28*edgeK*cubeA;
+    }
+  }
+  gl_FragColor=vec4(col,1.);
+}`;
+function sh(t,s){const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o;}
+const prog=gl.createProgram();gl.attachShader(prog,sh(gl.VERTEX_SHADER,VS));gl.attachShader(prog,sh(gl.FRAGMENT_SHADER,FS));gl.linkProgram(prog);gl.useProgram(prog);
+const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+const ap=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(ap);gl.vertexAttribPointer(ap,2,gl.FLOAT,false,0,0);
+const U={};['uRes','tBG','tA','tB','rBG','rA','rB','mixAB','bgDim','cPos','cRot','cHalf','cRad','kRefr','tintK','edgeK','cubeA','tanF','lensZoom','lensC','specK'].forEach(n=>U[n]=gl.getUniformLocation(prog,n));
+gl.uniform1i(U.tBG,0);gl.uniform1i(U.tA,1);gl.uniform1i(U.tB,2);
+
+// ---------- textures (lazy, kept for the current chapter ±1)
+const TEX={};const blank=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,blank);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
+function setParams(){gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);}
+function tex(src){if(TEX[src])return TEX[src];const e={src,ok:false,w:1,h:1,t:gl.createTexture()};TEX[src]=e;
+  const im=new Image();im.crossOrigin='anonymous';im.onload=()=>{e.w=im.naturalWidth;e.h=im.naturalHeight;gl.bindTexture(gl.TEXTURE_2D,e.t);setParams();
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,im);e.ok=true;req();};im.src=src;return e;}
+const vid=Object.assign(document.createElement('video'),{muted:true,loop:true,playsInline:true,preload:'auto',crossOrigin:'anonymous'});
+const VT={ok:false,w:1,h:1,t:gl.createTexture()};
+vid.addEventListener('loadeddata',()=>{VT.w=vid.videoWidth;VT.h=vid.videoHeight;gl.bindTexture(gl.TEXTURE_2D,VT.t);setParams();VT.ok=true;});
+function bgTex(c){if(c.video&&VT.ok&&!vid.paused){gl.bindTexture(gl.TEXTURE_2D,VT.t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,vid);return VT;}return tex(c.bg);}
+function keep(i){const need=new Set();for(let k=i-1;k<=i+1;k++){const c=CH[k];if(!c)continue;need.add(c.bg);c.lens.forEach(l=>need.add(l[0]));}
+  need.forEach(tex);for(const k in TEX)if(!need.has(k)){gl.deleteTexture(TEX[k].t);delete TEX[k];}}
+
+// ---------- maths
+const cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),lerp=(a,b,p)=>a+(b-a)*p,ease=p=>p<.5?4*p*p*p:1-Math.pow(-2*p+2,3)/2,eo=p=>1-Math.pow(1-p,3);
+let W=0,H=0,DPR=1;const TANF=Math.tan(17*Math.PI/180);
+function cover(e,zoom=1,fx=.5,fy=.5){const va=W/H,ia=e.w/e.h;let w,h;if(ia>va){h=1/zoom;w=(va/ia)/zoom;}else{w=1/zoom;h=(ia/va)/zoom;}
+  return [cl(fx-w/2,0,1-w),cl(fy-h/2,0,1-h),w,h];}
+function rotM(ax,ay,az){const[a,b,c]=[ax,ay,az],ca=Math.cos(a),sa=Math.sin(a),cb=Math.cos(b),sb=Math.sin(b),cc=Math.cos(c),sc=Math.sin(c);
+  // R = Rz*Ry*Rx, column-major for GLSL
+  const m=[cb*cc, cb*sc, -sb, sa*sb*cc-ca*sc, sa*sb*sc+ca*cc, sa*cb, ca*sb*cc+sa*sc, ca*sb*sc-sa*cc, ca*cb];return m;}
+function world(nx,ny,z){const asp=W/H;return [nx*TANF*asp*z,ny*TANF*z,-z];}
+function imgToNdc(rect,ix,iy){const sx=(ix-rect[0])/rect[2],sy=(iy-rect[1])/rect[3];return [sx*2-1,-(sy*2-1),sx,sy];}
+
+// ---------- overlay (glass logo at the end)
+const O=document.getElementById('ov'),OX=O.getContext('2d');
+const PG=["XXXX.","X...X","X...X","XXXX.","X....","X....","X...."],T3=["XXX","..X",".XX","..X","XXX"];
+function logo(cx,cy,size,f){const u=size/82,ox=cx-38.4*u,oy=cy-41*u;let k=0;
+  const mod=(x0,y0,s,lite,i)=>{const p=RM?1:cl((f*1.6-.1-i*.022)/.35),e=eo(p);if(p<=0)return;
+    OX.globalAlpha=e;const yy=y0+(1-e)*20,g=OX.createLinearGradient(x0,yy,x0+s,yy+s);
+    g.addColorStop(0,lite?'rgba(235,228,255,.9)':'rgba(205,188,255,.7)');g.addColorStop(1,lite?'rgba(179,159,255,.6)':'rgba(96,66,186,.7)');
+    OX.fillStyle=g;OX.beginPath();OX.roundRect(x0,yy,s,s,s*.28);OX.fill();OX.strokeStyle='rgba(255,255,255,.6)';OX.lineWidth=1.2;OX.beginPath();OX.roundRect(x0+1,yy+1,s-2,s-2,s*.26);OX.stroke();OX.globalAlpha=1;};
+  OX.save();OX.shadowColor='rgba(128,93,223,.95)';OX.shadowBlur=40;
+  PG.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='X')mod(ox+i*12*u,oy+j*12*u,10*u,0,k++)}));
+  T3.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='X')mod(ox+(61+i*5.6)*u,oy+j*5.6*u,4.6*u,1,k++)}));OX.restore();}
+
+// ---------- scroll choreography
+const idx=document.getElementById('idx'),bar=document.getElementById('bar'),hint=document.getElementById('hint'),lcap=document.getElementById('lcap');
+const t0=performance.now();let lastI=-1;
+function locate(){const len=secs[0].offsetHeight,total=secs.length*len-H,y=cl(scrollY,0,total);let i=Math.min(secs.length-1,Math.floor(y/len));
+  let u=(y-i*len)/len;if(i===secs.length-1)u=cl((y-i*len)/(len-H));return {i,u,prog:y/total};}
+function frame(now){
+  const {i,u,prog}=locate(),c=CH[i],n=CH[i+1],mob=W<860,time=(now-t0)/1000;
+  if(i!==lastI){lastI=i;keep(i);const s=secs[i];idx.innerHTML=`<b>${s.dataset.name}</b>${String(i+1).padStart(2,'0')} / ${String(secs.length).padStart(2,'0')}`;
+    if(c.video){if(!vid.src)vid.src=c.video;vid.play().catch(()=>{});}else vid.pause();}
+  // phases: enter .00–.14 · rest .14–.64 · fly-through .64–1
+  const enter=i===0?1:eo(cl(u/.14)), fly=c.last?0:ease(cl((u-.64)/.36)), rest=cl((u-.14)/.5);
+  const bgE=bgTex(c),bgZoom=1+.06*u+.12*fly, bgR=cover(bgE,bgZoom,.5,.5);
+  // rest position: default anchor, or a path across the subject (image coords of the bg)
+  let A=mob?[0,.42]:[.46,.08],Zr=mob?10:8.6;
+  if(c.path&&bgE.ok){const pp=ease(rest),ix=lerp(c.path[0][0],c.path[1][0],pp),iy=lerp(c.path[0][1],c.path[1][1],pp);const q=imgToNdc(bgR,ix,iy);A=[q[0],q[1]];Zr=mob?9:7.4;}
+  const float=RM?0:Math.sin(time*.8)*.012;
+  let nx=lerp(mob?0:1.35,A[0],enter),ny=lerp(mob?1.3:-.4,A[1],enter)+float,z=Zr;
+  if(c.last){const f=ease(cl((u-.18)/.4));nx=lerp(nx,0,f);ny=lerp(ny,mob?.28:.08,f);z=lerp(Zr,6.5,f);}
+  if(fly>0){nx=lerp(nx,0,fly);ny=lerp(ny,0,fly);z=Math.exp(lerp(Math.log(z),Math.log(2.62),fly));}
+  const spin=RM?0:time*.18;
+  let rx=.42+Math.sin(u*3.1)*.25,ry=.62+u*1.6+spin,rz=.08;
+  if(fly>0){const f=ease(cl((u-.7)/.3));rx=lerp(rx,0,f);ry=lerp(ry,Math.round(ry/(Math.PI/2))*(Math.PI/2),f);rz=lerp(rz,0,f);}
+  // lens content: feature view during rest, then the next scene before the fly-through
+  let A_=null,B_=null,mixAB=0,lz=1,lc=[.5,.5],label=null;
+  const nb=n?bgTex(n):null,nR=n?cover(nb,1,.5,.5):null;
+  if(c.lens.length){const k=Math.min(c.lens.length-1,Math.floor(rest*c.lens.length*.999)),L=c.lens[k];A_=tex(L[0]);label=L[1];
+    if(L[2]==='same')A_.r=bgR; else if(L[2]==='zoom'){A_.r=bgR;lz=2.6;const sx=(nx+1)/2,sy=(1-ny)/2;lc=[sx,sy];} else A_.r=cover(A_,1,.5,.5);
+    // short crossfade between lens items
+    if(c.lens.length>1&&k>0){const kk=rest*c.lens.length-k;if(kk<.12){B_=tex(c.lens[k-1][0]);B_.r=cover(B_,1,.5,.5);mixAB=1-kk/.12;}}
+  }else if(n){A_=nb;A_.r=nR;}
+  if(n&&fly>0||(!c.lens.length&&n)){const m=c.lens.length?cl((u-.62)/.08):1;if(m>0){B_=nb;B_.r=nR;mixAB=m;}}
+  if(!A_){A_=bgE;A_.r=bgR;}
+  if(!B_){B_=A_;B_.r=B_.r||A_.r;mixAB=0;}
+  const zoomOut=c.lens.length&&c.lens[0][2]==='zoom'&&fly===0?lz:lerp(lz,1,cl(fly*3));
+  // cube appearance
+  const cubeA=c.last?1-cl((u-.5)/.18):1;
+  const kRefr=lerp(.16,0,ease(cl((fly-.35)/.65))),tintK=lerp(.35,0,cl((fly-.5)/.5)),edgeK=lerp(1,0,ease(cl((fly-.55)/.45)));
+  // draw
+  gl.viewport(0,0,G.width,G.height);gl.uniform2f(U.uRes,G.width,G.height);
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,bgE.ok?bgE.t:blank);
+  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,A_.ok?A_.t:blank);
+  gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,B_.ok?B_.t:blank);
+  gl.uniform4fv(U.rBG,bgR);gl.uniform4fv(U.rA,A_.r);gl.uniform4fv(U.rB,B_===nb?nR:B_.r);gl.uniform1f(U.mixAB,mixAB);gl.uniform1f(U.bgDim,1);
+  gl.uniform3fv(U.cPos,world(nx,ny,z));gl.uniformMatrix3fv(U.cRot,false,rotM(rx,ry,rz));gl.uniform1f(U.cHalf,1);gl.uniform1f(U.cRad,.16);
+  gl.uniform1f(U.kRefr,kRefr);gl.uniform1f(U.tintK,tintK);gl.uniform1f(U.edgeK,edgeK);gl.uniform1f(U.cubeA,cubeA);gl.uniform1f(U.tanF,TANF);
+  gl.uniform1f(U.lensZoom,zoomOut);gl.uniform2fv(U.lensC,lc);gl.uniform1f(U.specK,cl((z-3.2)/4.2));
+  gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
+  // overlay: logo at the end, lens caption next to the cube
+  OX.setTransform(DPR,0,0,DPR,0,0);OX.clearRect(0,0,W,H);
+  if(c.last){const f=cl((u-.5)/.4);if(f>0)logo(W/2,H*(mob?.34:.44),Math.min(W,H)*(mob?.28:.26),f);}
+  const capOn=label&&rest>.06&&rest<.94&&fly===0&&enter>=1;lcap.classList.toggle('on',!!capOn);
+  if(capOn){lcap.textContent=label;const r=(1/(z*TANF))*H/2,sx=(nx+1)/2*W,sy=(1-ny)/2*H;
+    lcap.style.transform=`translate(${Math.round(cl(sx-lcap.offsetWidth/2,12,W-lcap.offsetWidth-12))}px,${Math.round(sy+r*1.25+14)}px)`;}
+  // copy
+  const on=i===0?u<.62:(c.last?u>.58:(u>.16&&u<.62));
+  secs.forEach((s,k)=>s.querySelector('.copy').classList.toggle('on',k===i&&on));
+  bar.style.width=(prog*100)+'%';hint.style.opacity=scrollY>40?0:1;
+}
+let raf=0;function req(){if(!raf)raf=requestAnimationFrame(t=>{raf=0;frame(t)});}
+if(!new URLSearchParams(location.search).has('still'))(function loop(t){frame(t);requestAnimationFrame(loop);})(performance.now());else requestAnimationFrame(t=>frame(t));
+function resize(){DPR=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;G.width=W*DPR;G.height=H*DPR;O.width=W*DPR;O.height=H*DPR;}
+addEventListener('resize',resize);resize();
+const OUT="a fruit market at dawn, warm low sun through haze, wooden crates of pears and figs, soft cinematic light",ty=document.getElementById('typed');
+let typed=false;setInterval(()=>{if(typed)return;if(document.querySelector('#create .copy.on')){typed=true;if(RM){ty.textContent=OUT;return}let n=0;const t=setInterval(()=>{ty.textContent=OUT.slice(0,++n);if(n>=OUT.length)clearInterval(t)},22)}},200);
+window.renderAtScroll=y=>{scrollTo(0,y);frame(performance.now());};
+</script>
+</body>
+</html>
